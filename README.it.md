@@ -16,6 +16,10 @@ chiude il conto dopo aver incassato alla cassa, al ritiro o alla consegna.
 
 ![Lo schermo Cucina su un tablet, con il menu del cliente su un telefono](docs/images/hero-it.webp)
 
+**[Prova il menu del cliente](https://app.qiaotavoloflow.it/r/demohotpot)** dal telefono: un ristorante hotpot
+dimostrativo con gli ordini disattivati, solo da sfogliare. Per provare tutta l'app, vedi la
+[demo veloce](#demo-veloce).
+
 Tutte le interfacce (cliente, staff, amministratore) sono in italiano, inglese e cinese. L'area staff
 si installa come PWA su telefoni e tablet della cucina, e può ricevere le notifiche a schermo
 bloccato dei nuovi ordini online. L'area amministratore si installa come PWA per ricevere gli avvisi

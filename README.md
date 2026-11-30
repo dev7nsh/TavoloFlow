@@ -16,6 +16,9 @@ taking payment at the till, at pickup or on delivery.
 
 ![The Kitchen screen on a tablet, with the guest menu on a phone](docs/images/hero-en.webp)
 
+**[Try the guest menu](https://app.qiaotavoloflow.it/r/demohotpot)** on your phone: a demo hotpot restaurant with
+ordering turned off, for browsing only. To try the whole app, see the [quick demo](#quick-demo).
+
 Every interface (guest, staff, administrator) is available in English, Italian and Chinese. The staff
 area installs as a PWA on phones and kitchen tablets, and can show lock-screen notifications of new
 online orders. The administrator area installs as a PWA for lock-screen renewal reminders. The app
