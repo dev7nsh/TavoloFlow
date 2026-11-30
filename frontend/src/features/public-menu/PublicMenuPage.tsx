@@ -1,20 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, X } from "lucide-react";
-import { BrandMark } from "@/components/brand";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PRODUCT_NAME } from "@/lib/brand";
-import type { Language } from "@/lib/language";
 import { useHistorySheet } from "@/lib/useHistorySheet";
 import { useMediaQuery, WIDE_SCREEN } from "@/lib/useMediaQuery";
 import { useDocumentTheme } from "@/lib/useDocumentTheme";
 import { publicMenuQuery, type PublicMenu } from "./api";
-import { readLanguage, saveLanguage, selectedLanguage } from "./language";
+import { GuestFallback } from "./GuestFallback";
 import { messages } from "./messages";
-import { CartBar, LanguageToggle, MenuHeader, MenuList, MenuSkeleton } from "./PublicMenuViews";
+import { CartBar, MenuHeader, MenuList, MenuSkeleton } from "./PublicMenuViews";
+import { useRestaurantLanguage } from "./useGuestLanguage";
 import { GuestPanel } from "@/features/guests/GuestPanel";
 import { guestKeys } from "@/features/guests/api";
 import { useGuestVisit } from "@/features/guests/useGuestVisit";
@@ -31,7 +29,6 @@ function MenuContent({
   error,
   refreshing,
   refresh,
-  rememberLanguage,
 }: {
   token: string;
   data: PublicMenu;
@@ -39,24 +36,15 @@ function MenuContent({
   error: boolean;
   refreshing: boolean;
   refresh: () => void;
-  rememberLanguage: (language: Language) => void;
 }) {
-  const [preference, setPreference] = useState<Language | null>(() => {
-    try {
-      return readLanguage(data.restaurant.id, window.localStorage);
-    } catch {
-      return null;
-    }
-  });
-  const language = selectedLanguage(preference, data.restaurant.defaultLanguage);
+  const [language, selectLanguage] = useRestaurantLanguage(
+    data.restaurant.id,
+    data.restaurant.defaultLanguage,
+  );
   // Only a loaded menu is themed: loading and invalid-QR screens keep the default palette.
   useDocumentTheme(data.restaurant.theme);
   const guest = useGuestVisit(token, data, confirmedAt, error);
   const cart = useCart(token, data, guest, confirmedAt);
-  // Keep error/invalid-QR messages in the viewer's language after the menu disappears.
-  useEffect(() => {
-    rememberLanguage(language);
-  }, [language, rememberLanguage]);
   const wide = useMediaQuery(WIDE_SCREEN);
   const [categoryId, setCategoryId] = useState("");
   const [view, setView] = useState<"menu" | "orders">("menu");
@@ -79,14 +67,6 @@ function MenuContent({
           : !data.activeSessionId
             ? m.unopened
             : null;
-  function selectLanguage(value: Language) {
-    setPreference(value);
-    try {
-      saveLanguage(data.restaurant.id, value, window.localStorage);
-    } catch {
-      /* Storage can be unavailable. */
-    }
-  }
   const cartPanel = (
     <CartPanel
       cart={cart}
@@ -252,8 +232,6 @@ export function PublicMenuPage({ token }: { token: string }) {
     }
     previous.current = null;
   }, [query.data, token, client]);
-  const [language, setLanguage] = useState<Language>("it");
-  const m = messages[language];
   if (query.data)
     return (
       <MenuContent
@@ -264,26 +242,27 @@ export function PublicMenuPage({ token }: { token: string }) {
         error={query.isError || query.fetchStatus === "paused"}
         refreshing={query.isFetching}
         refresh={() => void query.refetch()}
-        rememberLanguage={setLanguage}
       />
     );
   const failed = query.isError || query.fetchStatus === "paused";
-  if (query.data === undefined && !failed) return <MenuSkeleton language={language} />;
+  if (query.data === undefined && !failed) return <MenuSkeleton />;
   return (
-    <main
-      lang={language}
-      className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-10"
-    >
-      <BrandMark />
-      <h1 className="sr-only">
-        {PRODUCT_NAME} · {m.menu}
-      </h1>
-      <LanguageToggle language={language} select={setLanguage} />
-      <Notice tone="error">{query.data === null ? m.invalid : m.error}</Notice>
-      <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
-        <RefreshCw />
-        {m.retry}
-      </Button>
-    </main>
+    <GuestFallback title={(language) => messages[language].menu}>
+      {(language) => (
+        <>
+          <Notice tone="error">
+            {query.data === null ? messages[language].invalid : messages[language].error}
+          </Notice>
+          <Button
+            variant="outline"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            <RefreshCw />
+            {messages[language].retry}
+          </Button>
+        </>
+      )}
+    </GuestFallback>
   );
 }

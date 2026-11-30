@@ -24,6 +24,7 @@ import { totalCents, type CartLine } from "@/features/orders/state";
 import type { PublicMenu } from "./api";
 import { MenuCategoryNav } from "./MenuCategoryNav";
 import { allergenNames, languageLabels, messages } from "./messages";
+import { useFallbackLanguage } from "./useGuestLanguage";
 
 const shortLabels: Record<Language, string> = { zh: "中文", it: "IT", en: "EN" };
 
@@ -151,8 +152,9 @@ export function RestaurantHeader({
 }
 
 // Shown while the first menu read is in flight. The restaurant, its colours and its language are not
-// known yet, so it keeps the default palette and announces loading in the page's fallback language.
-export function MenuSkeleton({ language }: { language: Language }) {
+// known yet, so it keeps the default palette and announces loading in the device's language.
+export function MenuSkeleton() {
+  const [language] = useFallbackLanguage();
   const m = messages[language];
   const block = "animate-pulse rounded-lg bg-muted";
   return (

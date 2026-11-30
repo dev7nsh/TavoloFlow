@@ -2,24 +2,22 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Check, ChefHat, Clock, RefreshCw, X, type LucideIcon } from "lucide-react";
-import { BrandMark } from "@/components/brand";
 import { Notice } from "@/components/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent } from "@/components/ui/card";
-import { PRODUCT_NAME } from "@/lib/brand";
 import { pickupMessages } from "@/features/online/pickup-messages";
 import { formatMoney, formatPickupDateTime, formatTime } from "@/lib/format";
 import { displayName, type Language } from "@/lib/language";
 import { optionSummary } from "@/lib/options";
 import { useDocumentTheme } from "@/lib/useDocumentTheme";
 import { cn } from "@/lib/utils";
-import { LanguageToggle } from "@/features/public-menu/PublicMenuViews";
+import { GuestFallback } from "@/features/public-menu/GuestFallback";
+import { useRestaurantLanguage } from "@/features/public-menu/useGuestLanguage";
 import { onlineOrderQuery, type OnlineOrder } from "./api";
 import { onlineOrderMessages } from "./messages";
 import { OnlineHeader, PhoneLink } from "./OnlineViews";
-import { useRestaurantLanguage } from "./useRestaurantLanguage";
 import {
   orderEnded,
   orderProgress,
@@ -380,7 +378,6 @@ function OrderContent({
 // The customer's status page, opened from the secret link the submission returned.
 export function OnlineOrderPage({ token }: { token: string }) {
   const query = useQuery(onlineOrderQuery(token));
-  const [language, setLanguage] = useState<Language>("it");
   if (query.data)
     return (
       <OrderContent
@@ -390,27 +387,29 @@ export function OnlineOrderPage({ token }: { token: string }) {
         refresh={() => void query.refetch()}
       />
     );
-  const m = onlineOrderMessages[language];
   const failed = query.isError || query.fetchStatus === "paused";
   return (
-    <main
-      lang={language}
-      className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-10"
-    >
-      <BrandMark />
-      <h1 className="sr-only">
-        {PRODUCT_NAME} · {m.orderTitle}
-      </h1>
-      <LanguageToggle language={language} select={setLanguage} />
-      <Notice tone={query.data === null || failed ? "error" : "info"}>
-        {query.data === null ? m.ended : failed ? m.orderError : m.loading}
-      </Notice>
-      {query.data !== null && (
-        <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
-          <RefreshCw />
-          {m.retry}
-        </Button>
-      )}
-    </main>
+    <GuestFallback title={(language) => onlineOrderMessages[language].orderTitle}>
+      {(language) => {
+        const m = onlineOrderMessages[language];
+        return (
+          <>
+            <Notice tone={query.data === null || failed ? "error" : "info"}>
+              {query.data === null ? m.ended : failed ? m.orderError : m.orderLoading}
+            </Notice>
+            {query.data !== null && (
+              <Button
+                variant="outline"
+                disabled={query.isFetching}
+                onClick={() => void query.refetch()}
+              >
+                <RefreshCw />
+                {m.retry}
+              </Button>
+            )}
+          </>
+        );
+      }}
+    </GuestFallback>
   );
 }

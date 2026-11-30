@@ -1,11 +1,11 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BrandMark } from "@/components/brand";
 import { Card, CardContent } from "@/components/ui/card";
 import { OnlinePendingBanner } from "@/features/online/OnlinePendingBanner";
 import { PushProvider } from "@/features/push/PushProvider";
+import { useDocumentLanguage } from "@/lib/useDocumentLanguage";
 import { useDocumentTheme } from "@/lib/useDocumentTheme";
-import { htmlLang } from "@/lib/staff-language";
 import { useStaffLanguage } from "@/lib/useStaffLanguage";
 import { accountQuery } from "./queries";
 import { accountMessages } from "./messages";
@@ -27,13 +27,7 @@ export function StaffLayout({ children }: { children: ReactNode }) {
   const language = useStaffLanguage();
   useInstallableApp();
   useDocumentTheme(signedIn ? account.restaurantTheme : null);
-  useEffect(() => {
-    const root = document.documentElement;
-    root.lang = htmlLang(language);
-    return () => {
-      root.lang = "zh-CN";
-    };
-  }, [language]);
+  useDocumentLanguage(language);
   const pushScope = account ? `${account.restaurantId}:${account.userId}` : "anonymous";
   if (!signedIn)
     return (

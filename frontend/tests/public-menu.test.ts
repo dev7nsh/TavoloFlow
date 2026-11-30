@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  guestLanguageKey,
   languageStorageKey,
+  readGuestLanguage,
   readLanguage,
+  saveGuestLanguage,
   saveLanguage,
   selectedLanguage,
 } from "../src/features/public-menu/language.ts";
@@ -40,6 +43,55 @@ test("guest language is stored per restaurant and storage failures do not block 
   };
   assert.equal(readLanguage("first", unavailable), null);
   assert.doesNotThrow(() => saveLanguage("first", "it", unavailable));
+});
+
+test("without a restaurant, the device's last choice wins over the browser's language", () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+  assert.equal(readGuestLanguage(storage, ["zh-CN", "en"]), "zh");
+  assert.equal(readGuestLanguage(storage, ["fr-FR"]), "en");
+  assert.equal(readGuestLanguage(null, ["it-IT"]), "it");
+
+  // A choice on an invalid link belongs to no restaurant.
+  saveGuestLanguage("en", storage);
+  assert.equal(readGuestLanguage(storage, ["it-IT"]), "en");
+  assert.deepEqual([...values.keys()], [guestLanguageKey]);
+
+  // A choice at a restaurant is also the device's last one, and touches no other restaurant.
+  saveLanguage("first", "zh", storage);
+  saveLanguage("other", "it", storage);
+  assert.equal(readGuestLanguage(storage, ["en"]), "it");
+  assert.equal(readLanguage("first", storage), "zh");
+  assert.equal(readLanguage("new", storage), null);
+
+  values.set(guestLanguageKey, "malformed");
+  assert.equal(readGuestLanguage(storage, ["zh-TW"]), "zh");
+});
+
+test("blocked storage falls back to the browser's language, and one failed write spares the other", () => {
+  const blocked = {
+    getItem: () => {
+      throw new Error("blocked");
+    },
+    setItem: () => {
+      throw new Error("blocked");
+    },
+  };
+  assert.equal(readGuestLanguage(blocked, ["it-IT"]), "it");
+  assert.doesNotThrow(() => saveGuestLanguage("it", blocked));
+  const values = new Map<string, string>();
+  saveLanguage("first", "zh", {
+    setItem: (key: string, value: string) => {
+      if (key === languageStorageKey("first")) throw new Error("full");
+      values.set(key, value);
+    },
+  });
+  assert.equal(values.get(guestLanguageKey), "zh");
 });
 
 test("QR URL uses the configured origin or current origin and retains the fixed token", () => {

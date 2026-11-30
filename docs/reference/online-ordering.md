@@ -591,7 +591,8 @@ visible and online, stopping once the order has ended). Reads use `publicRequest
 `publicWrite`, which fetches the public CSRF token and sends same-origin credentials for the
 antiforgery cookie. The language follows the QR menu's rule and storage key
 (`tavoloflow:menu-language:{restaurantId}`), so a customer's choice is shared by a restaurant's QR and
-online pages; the status response carries the restaurant `id` for this. Loaded pages apply the
+online pages; the status response carries the restaurant `id` for this. Screens without a restaurant
+follow the [device rule](menu-tables.md#anonymous-bootstrap-and-guest-browsing). Loaded pages apply the
 restaurant theme.
 
 The menu reuses the QR page's `MenuList` and its

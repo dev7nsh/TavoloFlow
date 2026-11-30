@@ -4,12 +4,15 @@ import { BrandMark } from "@/components/brand";
 import { EmptyState } from "@/components/empty-state";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { accountMessages } from "@/features/accounts/messages";
+import { useDocumentLanguage } from "@/lib/useDocumentLanguage";
 import { useStaffLanguage } from "@/lib/useStaffLanguage";
 
 export const Route = createRootRoute({
   component: Outlet,
   notFoundComponent: function NotFound() {
-    const messages = accountMessages[useStaffLanguage()];
+    const language = useStaffLanguage();
+    useDocumentLanguage(language);
+    const messages = accountMessages[language];
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-8 px-4 pt-[max(3rem,env(safe-area-inset-top))]">
         <BrandMark />

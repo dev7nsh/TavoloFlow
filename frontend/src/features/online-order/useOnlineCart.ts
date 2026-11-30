@@ -15,6 +15,7 @@ import {
   type CartLine,
 } from "@/features/orders/state";
 import { freeDeliveryShortfall, normalizeCouponCode } from "@/features/online/state";
+import { deviceStorage } from "@/features/public-menu/useGuestLanguage";
 import {
   onlineMenuKey,
   onlineContextQuery,
@@ -28,7 +29,6 @@ import {
   type OnlineSubmission,
 } from "./api";
 import { onlineOrderError, type OnlineOrderMessage } from "./messages";
-import { deviceStorage } from "./useRestaurantLanguage";
 import {
   createOnlineIntent,
   currentQuote,

@@ -2,11 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useMatchRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { RefreshCw, X } from "lucide-react";
-import { BrandMark } from "@/components/brand";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
-import { PRODUCT_NAME } from "@/lib/brand";
 import { formatWeekdayTime } from "@/lib/format";
 import type { Language } from "@/lib/language";
 import { useDocumentTheme } from "@/lib/useDocumentTheme";
@@ -15,13 +13,10 @@ import { useMediaQuery, WIDE_SCREEN } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { pickupMessages } from "@/features/online/pickup-messages";
 import { orderMessages } from "@/features/orders/messages";
+import { GuestFallback } from "@/features/public-menu/GuestFallback";
 import { messages as menuMessages } from "@/features/public-menu/messages";
-import {
-  CartBar,
-  LanguageToggle,
-  MenuList,
-  MenuSkeleton,
-} from "@/features/public-menu/PublicMenuViews";
+import { CartBar, MenuList, MenuSkeleton } from "@/features/public-menu/PublicMenuViews";
+import { useRestaurantLanguage } from "@/features/public-menu/useGuestLanguage";
 import { onlineMenuQuery, type OnlineMenu } from "./api";
 import { OnlineCheckoutContext } from "./checkout-context";
 import { onlineOrderMessages } from "./messages";
@@ -32,7 +27,6 @@ import {
   OrderingContextNotice,
   RecentReservations,
 } from "./OnlineViews";
-import { useRestaurantLanguage } from "./useRestaurantLanguage";
 import { useOnlineCart } from "./useOnlineCart";
 
 // Why customers cannot order right now, or null while they can.
@@ -281,7 +275,6 @@ function MenuContent({
 // The restaurant's own online link. Anonymous: no store or guest identity is involved.
 export function OnlineMenuPage({ slug }: { slug: string }) {
   const query = useQuery(onlineMenuQuery(slug));
-  const [language, setLanguage] = useState<Language>("it");
   if (query.data)
     return (
       <MenuContent
@@ -293,24 +286,26 @@ export function OnlineMenuPage({ slug }: { slug: string }) {
         refresh={() => void query.refetch()}
       />
     );
-  const m = onlineOrderMessages[language];
   const failed = query.isError || query.fetchStatus === "paused";
-  if (query.data === undefined && !failed) return <MenuSkeleton language={language} />;
+  if (query.data === undefined && !failed) return <MenuSkeleton />;
   return (
-    <main
-      lang={language}
-      className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-10"
-    >
-      <BrandMark />
-      <h1 className="sr-only">
-        {PRODUCT_NAME} · {m.title}
-      </h1>
-      <LanguageToggle language={language} select={setLanguage} />
-      <Notice tone="error">{query.data === null ? m.invalidLink : m.error}</Notice>
-      <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
-        <RefreshCw />
-        {m.retry}
-      </Button>
-    </main>
+    <GuestFallback title={(language) => onlineOrderMessages[language].title}>
+      {(language) => {
+        const m = onlineOrderMessages[language];
+        return (
+          <>
+            <Notice tone="error">{query.data === null ? m.invalidLink : m.error}</Notice>
+            <Button
+              variant="outline"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              <RefreshCw />
+              {m.retry}
+            </Button>
+          </>
+        );
+      }}
+    </GuestFallback>
   );
 }

@@ -1,19 +1,16 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { BrandMark } from "@/components/brand";
 import { Notice } from "@/components/notice";
 import { buttonVariants } from "@/components/ui/button-variants";
-import type { Language } from "@/lib/language";
 import { formatPhone } from "@/lib/phone";
 import { useDocumentTheme } from "@/lib/useDocumentTheme";
 import { cn } from "@/lib/utils";
-import { LanguageToggle } from "@/features/public-menu/PublicMenuViews";
+import { GuestFallback } from "@/features/public-menu/GuestFallback";
+import { useRestaurantLanguage } from "@/features/public-menu/useGuestLanguage";
 import { onlineMenuQuery, type OnlineMenu } from "./api";
 import { onlineOrderMessages } from "./messages";
 import { OnlineHeader } from "./OnlineViews";
-import { useRestaurantLanguage } from "./useRestaurantLanguage";
 
 function PrivacyContent({ slug, data }: { slug: string; data: OnlineMenu }) {
   const [language, selectLanguage] = useRestaurantLanguage(
@@ -71,20 +68,18 @@ function PrivacyContent({ slug, data }: { slug: string; data: OnlineMenu }) {
 // The privacy notice of one restaurant's online ordering; it shares the menu's query and cache.
 export function PrivacyPage({ slug }: { slug: string }) {
   const query = useQuery(onlineMenuQuery(slug));
-  const [language, setLanguage] = useState<Language>("it");
   if (query.data) return <PrivacyContent slug={slug} data={query.data} />;
-  const m = onlineOrderMessages[language];
   const failed = query.isError || query.fetchStatus === "paused";
   return (
-    <main
-      lang={language}
-      className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-10"
-    >
-      <BrandMark />
-      <LanguageToggle language={language} select={setLanguage} />
-      <Notice tone={query.data === null || failed ? "error" : "info"}>
-        {query.data === null ? m.invalidLink : failed ? m.error : m.loading}
-      </Notice>
-    </main>
+    <GuestFallback title={(language) => onlineOrderMessages[language].privacyTitle}>
+      {(language) => {
+        const m = onlineOrderMessages[language];
+        return (
+          <Notice tone={query.data === null || failed ? "error" : "info"}>
+            {query.data === null ? m.invalidLink : failed ? m.error : m.loading}
+          </Notice>
+        );
+      }}
+    </GuestFallback>
   );
 }

@@ -305,7 +305,12 @@ Suspended service, dine-in that the platform has not turned on (`dineInEnabled: 
 and paused ordering still permit menu browsing. The primary entrance notice prioritizes service
 suspension or missing dine-in (the same guest copy), disabled table, paused ordering, then no open visit. Guests can
 always select zh/it/en: explicit choices persist per restaurant; otherwise use the owner's default,
-not browser language. Blocked storage retains the current in-memory choice.
+not browser language. Blocked storage retains the current in-memory choice. An explicit choice is also
+saved as the device's last one (`tavoloflow:guest-language`), read only by the QR and online screens that
+have no restaurant: loading, an invalid link, an ended order or a failed first read. These keep the
+language the tab already shows, otherwise the device's last choice, then the first supported browser
+language, then English; a choice made there saves only the device key and does not carry into a
+restaurant that loads afterwards. Guest pages set `<html lang>`, which sheets in portals inherit.
 
 A confirmed `QR_NOT_FOUND` replaces cached menu data and hides the old menu. Network failures retain
 earlier data with a warning. Sold-out dishes remain visible.

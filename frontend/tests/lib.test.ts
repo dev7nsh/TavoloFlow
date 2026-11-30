@@ -13,10 +13,9 @@ import {
   shortId,
 } from "../src/lib/format.ts";
 import { isUuid, randomUuid } from "../src/lib/ids.ts";
-import { isLanguage } from "../src/lib/language.ts";
+import { browserLanguage, htmlLang, isLanguage } from "../src/lib/language.ts";
 import { createOperations } from "../src/lib/operations.ts";
 import {
-  browserLanguage,
   readStaffLanguage,
   saveStaffLanguage,
   staffLanguageKey,
@@ -117,6 +116,12 @@ test("without a stored choice, the interface follows the first supported browser
   assert.equal(browserLanguage(["en-GB"]), "en");
   assert.equal(browserLanguage(["fr-FR", "de"]), "en");
   assert.equal(browserLanguage([]), "en");
+});
+
+test("the page language is a BCP 47 tag, with Chinese marked as simplified", () => {
+  assert.equal(htmlLang("zh"), "zh-CN");
+  assert.equal(htmlLang("it"), "it");
+  assert.equal(htmlLang("en"), "en");
 });
 
 test("the interface language is a device choice that wins over the browser", () => {

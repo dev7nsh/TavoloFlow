@@ -10,6 +10,7 @@ import type { Language } from "@/lib/language";
 import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { RestaurantHeader } from "@/features/public-menu/PublicMenuViews";
+import { deviceStorage } from "@/features/public-menu/useGuestLanguage";
 import { CartLines, EmptyCart } from "@/features/orders/OrderViews";
 import { onlineOrderQuery, type OnlineMenu } from "./api";
 import { onlineOrderMessages, type OnlineOrderMessage } from "./messages";
@@ -24,7 +25,6 @@ import {
   readReservations,
 } from "./state";
 import type { useOnlineCart } from "./useOnlineCart";
-import { deviceStorage } from "./useRestaurantLanguage";
 import { useVerification } from "./useVerification";
 
 // Always a button with the number on it, so customers see they can tap to call.

@@ -21,7 +21,7 @@ import { changePlatformPassword, platformLogin } from "./api";
 import { platformQuery, replacePlatform, type PlatformIdentity } from "./identity";
 import { LanguageSwitch } from "@/features/accounts/LanguageSwitch";
 import { listSearch } from "./list-search";
-import { htmlLang } from "@/lib/staff-language";
+import { useDocumentLanguage } from "@/lib/useDocumentLanguage";
 import { useStaffLanguage } from "@/lib/useStaffLanguage";
 import { PlatformSubscriptionNotices } from "@/features/subscriptions/SubscriptionNotices";
 import { PushProvider } from "@/features/push/PushProvider";
@@ -35,13 +35,7 @@ export function PlatformLayout({ children }: { children: ReactNode }) {
   const language = useStaffLanguage();
   const identity = useQuery(platformQuery).data;
   useInstallableApp("/platform");
-  useEffect(() => {
-    const root = document.documentElement;
-    root.lang = htmlLang(language);
-    return () => {
-      root.lang = "zh-CN";
-    };
-  }, [language]);
+  useDocumentLanguage(language);
   return (
     <PushProvider key={identity?.userId ?? "anonymous"} account={identity} scope="/platform">
       <div className="min-h-dvh">

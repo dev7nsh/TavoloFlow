@@ -14,6 +14,22 @@ export function isLanguage(value: unknown): value is Language {
   return value === "zh" || value === "it" || value === "en";
 }
 
+// The first browser language we support, by primary subtag: "zh-TW" is Chinese, "it-IT" Italian.
+export function browserLanguage(languages: readonly string[]): Language {
+  for (const tag of languages) {
+    const primary = tag.split("-")[0].toLowerCase();
+    if (isLanguage(primary)) return primary;
+  }
+  return "en";
+}
+
+const htmlLanguages: Record<Language, string> = { zh: "zh-CN", it: "it", en: "en" };
+
+// The value for <html lang>, so screen readers and fonts pick the right language.
+export function htmlLang(language: Language) {
+  return htmlLanguages[language];
+}
+
 // An explicit viewer choice takes precedence over the restaurant's persistent preference.
 export function displayName(names: Names, defaultLanguage: Language, selectedLanguage?: Language) {
   const values = { zh: names.nameZh, it: names.nameIt, en: names.nameEn };
