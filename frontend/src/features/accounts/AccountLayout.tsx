@@ -13,8 +13,9 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { StaffNav } from "./StaffNav";
 import { useInstallableApp } from "./useInstallApp";
 
-// Observes the same identity query as AuthBoundary (no extra request). Signed-out, loading and
-// first-password states show only the brand, because navigation would lead nowhere yet.
+// Observes the same identity query as AuthBoundary (no extra request). Signed-out, failed and
+// first-password states show only the brand, because navigation would lead nowhere yet. The first
+// identity read shows not even that, so a signed-in device never flashes the sign-in page.
 // The shell sets the available width; each page chooses its own content width.
 // Every staff page, sign-in included, makes the staff app installable. Only signed-in pages take the
 // restaurant's theme; sign-in and the first password change keep the default palette.
@@ -22,7 +23,10 @@ import { useInstallableApp } from "./useInstallApp";
 // before reading anything else. With online ordering, every signed-in page carries the pending banner,
 // and a device that kept its lock-screen push subscription registers it for whoever signed in.
 export function StaffLayout({ children }: { children: ReactNode }) {
-  const account = useQuery(accountQuery).data;
+  const identity = useQuery(accountQuery);
+  const account = identity.data;
+  // isFetched, not isPending: retrying a failed read is pending again and must keep the brand.
+  const identifying = !identity.isFetched && identity.fetchStatus !== "paused";
   const signedIn = !!account && !account.mustChangePassword;
   const language = useStaffLanguage();
   useInstallableApp();
@@ -33,8 +37,12 @@ export function StaffLayout({ children }: { children: ReactNode }) {
     return (
       <PushProvider key={pushScope} account={account}>
         <div className="flex min-h-dvh flex-col items-center px-4 pt-[max(3rem,env(safe-area-inset-top))] pb-10">
-          <BrandMark caption={accountMessages[language].brandCaption} className="mb-5" />
-          <LanguageSwitch className="mb-6" />
+          {!identifying && (
+            <>
+              <BrandMark caption={accountMessages[language].brandCaption} className="mb-5" />
+              <LanguageSwitch className="mb-6" />
+            </>
+          )}
           <main className="w-full">{children}</main>
         </div>
       </PushProvider>
