@@ -146,18 +146,49 @@ public sealed class AccountTestHost(
         });
     }
 
+    // Without a redirect handler, redirects come back as they are.
     public HttpClient Browser(string? ip = null)
     {
-        var client = CreateClient(
-            new WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri("https://localhost"),
-                AllowAutoRedirect = false,
-            }
-        );
+        var client = CreateDefaultClient(new Uri("https://localhost"), new TestClockCookies(Clock));
         if (ip is not null)
             client.DefaultRequestHeaders.Add("X-Test-Client-IP", ip);
         return client;
+    }
+
+    // The server dates cookies by the test clock, but HttpClient's usual cookie jar expires them by the
+    // real one, so a cookie issued after Clock.Set to a date more than its lifetime ago was dropped on
+    // arrival and never sent. This jar keeps every cookie the server did not delete by the test clock;
+    // the server itself still rejects expired tickets by the test clock.
+    private sealed class TestClockCookies(TimeProvider clock) : DelegatingHandler
+    {
+        private readonly CookieContainer jar = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            var uri = request.RequestUri!;
+            var cookies = jar.GetCookieHeader(uri);
+            if (cookies.Length > 0)
+                request.Headers.Add(HeaderNames.Cookie, cookies);
+            var response = await base.SendAsync(request, cancellationToken);
+            if (response.Headers.TryGetValues(HeaderNames.SetCookie, out var values))
+                foreach (var value in values)
+                {
+                    var cookie = SetCookieHeaderValue.Parse(value);
+                    if (cookie.Expires <= clock.GetUtcNow() || cookie.MaxAge <= TimeSpan.Zero)
+                    {
+                        // A deletion dates the cookie in the real past too, so the jar removes it.
+                        jar.SetCookies(uri, value);
+                        continue;
+                    }
+                    cookie.Expires = null;
+                    cookie.MaxAge = null;
+                    jar.SetCookies(uri, cookie.ToString());
+                }
+            return response;
+        }
     }
 
     private sealed class ClientIpStartupFilter : IStartupFilter
