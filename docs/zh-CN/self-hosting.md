@@ -554,7 +554,7 @@ PostgreSQL 和 Caddy 的镜像不在发布包里：第一次启动时由 Docker 
 
 证书由 Caddy 通过 ACME 协议（Let's Encrypt 或 ZeroSSL）自动管理：第一次启动时申请，到期前自动续期，不需要 cron，也不需要任何命令。要让它工作，需要三个条件：`A` 记录已经指向 VPS，80 和 443 端口可以从互联网访问，`ACME_EMAIL` 是一个真实的地址。
 
-[`Caddyfile`](../../deploy/Caddyfile) 只服务 `DOMAIN` 指定的域名。对其他任何域名、或者直接访问 IP 的 HTTP 请求，返回 404 而不是跳转：这台 VPS 不会冒充别人的网站。缓存也由这个文件决定：`/api` 从不缓存，文件名带哈希的文件缓存一年，`index.html`、两个 service worker 及各自的 manifest 每次都要重新验证（`no-cache`）。
+[`Caddyfile`](../../deploy/Caddyfile) 只服务 `DOMAIN` 指定的域名。对其他任何域名、或者直接访问 IP 的 HTTP 请求，返回 404 而不是跳转：这台 VPS 不会冒充别人的网站。缓存也由这个文件决定：`/api` 从不缓存，文件名带哈希的文件缓存一年，页面（`index.html`）从不保存（`no-store`：恢复页面或「后退」时，浏览器会直接用保存的副本、不问服务器，即使是 `no-cache` 也一样，结果会跑起旧版本的代码），两个 service worker 及各自的 manifest 每次都要重新验证（`no-cache`）。
 
 #### 检查
 
@@ -573,7 +573,7 @@ sudo bash /opt/tavoloflow/tf.sh logs --tail 80 caddy
 
 ```bash
 curl -I http://app.example.com                    # 跳转到 https
-curl -I https://app.example.com/staff/login       # 200，没有证书错误
+curl -I https://app.example.com/staff/login       # 200，没有证书错误，Cache-Control: no-store
 curl -I https://app.example.com/sw.js             # JavaScript，Cache-Control: no-cache
 curl -I https://app.example.com/staff.webmanifest # application/manifest+json，no-cache
 curl -I https://app.example.com/platform-sw.js # JavaScript，Cache-Control: no-cache

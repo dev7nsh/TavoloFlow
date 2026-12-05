@@ -554,7 +554,7 @@ In development, after changing the model, you create a migration with `dotnet ef
 
 Caddy handles the certificate by itself with the ACME protocol (Let's Encrypt or ZeroSSL): it obtains it at first start and renews it before it expires, with no cron or commands. For it to work you need three things: the `A` record must already point to the VPS, ports 80 and 443 must be reachable from the internet and `ACME_EMAIL` must be a real address.
 
-The [`Caddyfile`](../../deploy/Caddyfile) serves only the `DOMAIN` host. HTTP requests for any other name, or straight to the IP, get a 404 instead of a redirect: the VPS doesn't pretend to be someone else's site. The same file also decides caching: `/api` never cached, files with a hash in their name cached for a year, `index.html`, both service workers and their manifests always revalidated (`no-cache`).
+The [`Caddyfile`](../../deploy/Caddyfile) serves only the `DOMAIN` host. HTTP requests for any other name, or straight to the IP, get a 404 instead of a redirect: the VPS doesn't pretend to be someone else's site. The same file also decides caching: `/api` never cached, files with a hash in their name cached for a year, pages (`index.html`) never stored (`no-store`, because a restored or back/forward load would reuse a stored copy without asking the server, even a `no-cache` one, and start an old release's code), both service workers and their manifests always revalidated (`no-cache`).
 
 #### Checks
 
@@ -573,7 +573,7 @@ sudo bash /opt/tavoloflow/tf.sh logs --tail 80 caddy
 
 ```bash
 curl -I http://app.example.com                    # redirect to https
-curl -I https://app.example.com/staff/login       # 200, no certificate error
+curl -I https://app.example.com/staff/login       # 200, no certificate error, Cache-Control: no-store
 curl -I https://app.example.com/sw.js             # JavaScript, Cache-Control: no-cache
 curl -I https://app.example.com/staff.webmanifest # application/manifest+json, no-cache
 curl -I https://app.example.com/platform-sw.js # JavaScript, Cache-Control: no-cache

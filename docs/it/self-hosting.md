@@ -554,7 +554,7 @@ In sviluppo, dopo aver cambiato il modello, crei una migrazione con `dotnet ef m
 
 Il certificato lo gestisce Caddy da solo con il protocollo ACME (Let's Encrypt o ZeroSSL): lo ottiene al primo avvio e lo rinnova prima della scadenza, senza cron né comandi. Perché funzioni servono tre cose: il record `A` deve già puntare alla VPS, le porte 80 e 443 devono essere raggiungibili da internet e `ACME_EMAIL` deve essere un indirizzo vero.
 
-Il [`Caddyfile`](../../deploy/Caddyfile) serve solo il dominio di `DOMAIN`. Le richieste HTTP per qualsiasi altro nome, o direttamente all'IP, ricevono un 404 invece di un redirect: la VPS non finge di essere il sito di qualcun altro. Lo stesso file decide anche la cache: `/api` mai in cache, i file con l'hash nel nome in cache per un anno, `index.html`, i due service worker e i loro manifest sempre da ricontrollare (`no-cache`).
+Il [`Caddyfile`](../../deploy/Caddyfile) serve solo il dominio di `DOMAIN`. Le richieste HTTP per qualsiasi altro nome, o direttamente all'IP, ricevono un 404 invece di un redirect: la VPS non finge di essere il sito di qualcun altro. Lo stesso file decide anche la cache: `/api` mai in cache, i file con l'hash nel nome in cache per un anno, le pagine (`index.html`) mai salvate (`no-store`, perché un ripristino o un «indietro» riuserebbe la copia salvata senza chiedere al server, anche con `no-cache`, e farebbe ripartire il codice di una versione vecchia), i due service worker e i loro manifest sempre da ricontrollare (`no-cache`).
 
 #### Controlli
 
@@ -573,7 +573,7 @@ sudo bash /opt/tavoloflow/tf.sh logs --tail 80 caddy
 
 ```bash
 curl -I http://app.esempio.it                    # redirect a https
-curl -I https://app.esempio.it/staff/login       # 200, nessun errore di certificato
+curl -I https://app.esempio.it/staff/login       # 200, nessun errore di certificato, Cache-Control: no-store
 curl -I https://app.esempio.it/sw.js             # JavaScript, Cache-Control: no-cache
 curl -I https://app.esempio.it/staff.webmanifest # application/manifest+json, no-cache
 curl -I https://app.esempio.it/platform-sw.js # JavaScript, Cache-Control: no-cache

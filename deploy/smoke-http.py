@@ -94,7 +94,7 @@ def push_key(browser):
 browser = Browser()
 for path in ["/", "/staff", "/staff/kitchen", "/platform/login", "/q/smoke-qr", "/r/smoke-link", "/r/smoke-link/privacy", "/o/smoke-token"]:
     headers, body = browser.request("GET", path)
-    assert "text/html" in headers["content-type"] and "no-cache" in headers["cache-control"]
+    assert "text/html" in headers["content-type"] and "no-store" in headers["cache-control"]
     assert b'rel="manifest"' not in body
 for path in ["/assets/not-found.js", "/missing.png", "/staff/not-found.js", "/health/ready"]:
     _, body = browser.request("GET", path, status=404)

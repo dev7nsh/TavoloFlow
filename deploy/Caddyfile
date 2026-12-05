@@ -57,9 +57,11 @@
 		path / /staff /staff/* /platform /platform/* /q /q/* /r /r/* /o /o/*
 		not path_regexp extension \.[^/]+$
 	}
+	# Pages are never stored: a restored or back/forward load reuses a stored page without asking the
+	# server, even a no-cache one, and would start an old release's code.
 	handle @page {
 		root * /srv/current
-		header Cache-Control "no-cache"
+		header Cache-Control "no-store"
 		try_files {path} /index.html
 		file_server
 	}

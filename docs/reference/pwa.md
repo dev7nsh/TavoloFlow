@@ -126,6 +126,9 @@ Production [Caddy configuration](../../deploy/Caddyfile) and release scripts pro
 - `Cache-Control: no-cache` on `/sw.js`, `/platform-sw.js`, `/staff.webmanifest` and
   `/platform.webmanifest`, with JavaScript and manifest MIME types.
 - SPA fallback for business routes, including direct `/staff/*`, `/platform/*` and `/q/*` navigation.
+- `Cache-Control: no-store` on those business pages (`index.html`). Restored and back/forward loads
+  reuse a stored page without revalidating it, even a `no-cache` one; on an installed iPhone app this
+  once brought back a release from weeks earlier until the app was closed and reopened.
 - Immutable caching for hashed assets. The shared asset pool keeps the hashed files of every release
   (nothing prunes it), allowing long-open tabs to load their original lazy chunks.
   New frontend code takes effect after reload/reopen; a service worker does not update a running React
