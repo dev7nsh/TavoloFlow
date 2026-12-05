@@ -343,6 +343,42 @@ public sealed class MenuTests(PostgreSqlFixture database) : IClassFixture<Postgr
     }
 
     [Fact]
+    public async Task SaveItem_WithoutSalePriceField_RejectsAndKeepsTheSale()
+    {
+        using var host = new AccountTestHost(database);
+        using var owner = await LoginAsync(host, await SeedAsync());
+        var category = await CreateCategoryAsync(owner);
+        var item = await CreateItemAsync(
+            owner,
+            ValidItem(category.Id) with
+            {
+                SalePriceCents = 990,
+            }
+        );
+
+        // What a page loaded before sale prices existed sends: every other field, no salePriceCents.
+        await AssertErrorAsync(
+            await SendAsync(
+                owner,
+                HttpMethod.Put,
+                $"{Items}/{item.Id}",
+                new
+                {
+                    categoryId = category.Id,
+                    nameZh = "炒饭",
+                    priceCents = 1250,
+                    allergenCodes = new[] { "GLUTEN", "SOY" },
+                    allergenReviewed = true,
+                    optionGroupIds = Array.Empty<Guid>(),
+                }
+            ),
+            HttpStatusCode.BadRequest,
+            "VALIDATION_FAILED"
+        );
+        Assert.Equal(990, Assert.Single((await ReadAsync(owner)).Items).SalePriceCents);
+    }
+
+    [Fact]
     public async Task ReorderItems_ExactPermutation_OrdersEveryMenuAndChangesOnlyPositions()
     {
         using var host = new AccountTestHost(database);

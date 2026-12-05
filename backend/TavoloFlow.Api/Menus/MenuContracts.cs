@@ -25,8 +25,9 @@ public sealed record MenuItemInput(
     string? DescriptionIt,
     string? DescriptionEn,
     long PriceCents,
-    // The reduced price, below PriceCents; null when the dish is not on sale.
-    long? SalePriceCents,
+    // The reduced price, below PriceCents; null when the dish is not on sale. Required even when null,
+    // so a page loaded before sale prices existed cannot end a sale by leaving the field out.
+    [property: JsonRequired] long? SalePriceCents,
     string[]? AllergenCodes,
     bool AllergenReviewed,
     // Replaces the dish's option groups; an empty array means none.

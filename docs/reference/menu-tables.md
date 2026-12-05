@@ -64,9 +64,10 @@ Use an actual category UUID and restaurant-reviewed ingredients/allergens. Item 
 `isAvailable` and `imageId`. `optionGroupIds` is required and replaces the dish's option groups; send
 an empty array for none.
 
-`salePriceCents` puts the dish on sale: null (or omitted) charges `priceCents`; otherwise it must be
-positive whole cents below `priceCents` (`VALIDATION_FAILED` on `salePriceCents`, repeated by
-`ck_item_sale_price`). It is part of the content save, so it needs the allergen review like any price
+`salePriceCents` puts the dish on sale. It is always sent: null charges `priceCents`, and a body
+without the field is `VALIDATION_FAILED`, so a page loaded before sale prices existed cannot end a sale
+by leaving it out. Otherwise it must be positive whole cents below `priceCents` (`VALIDATION_FAILED`
+on `salePriceCents`, repeated by `ck_item_sale_price`). It is part of the content save, so it needs the allergen review like any price
 change, and only OWNER sets it. There is no schedule: the owner clears it to end the sale. QR and online
 orders charge the sale price plus the full option deltas (`OrderOptions.Resolve`); order snapshots keep
 only the charged `unitPriceCents`, so kitchen, bills and history never see the regular price. Staff and
