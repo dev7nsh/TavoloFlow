@@ -1,13 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { Language } from "@/lib/language";
 import { useDocumentLanguage } from "@/lib/useDocumentLanguage";
-import {
-  readGuestLanguage,
-  readLanguage,
-  saveGuestLanguage,
-  saveLanguage,
-  selectedLanguage,
-} from "./language";
 
 // localStorage itself can throw (blocked site data); every caller copes with null.
 export function deviceStorage(): Storage | null {
@@ -32,33 +25,24 @@ function usePageLanguage(language: Language) {
   }, [language]);
 }
 
-// The customer's language for one restaurant, shared by its QR and online pages: an explicit choice is
-// remembered on the device, otherwise the owner's default applies.
-export function useRestaurantLanguage(restaurantId: string, fallback: Language) {
-  const [preference, setPreference] = useState<Language | null>(() => {
-    const storage = deviceStorage();
-    return storage ? readLanguage(restaurantId, storage) : null;
-  });
-  const language = selectedLanguage(preference, fallback);
+// English only. The customer's language for one restaurant, shared by its QR and online pages.
+// Any stored preference and the owner's default are ignored.
+export function useRestaurantLanguage(_restaurantId: string, _fallback: Language) {
+  const language: Language = "en";
   usePageLanguage(language);
-  function select(value: Language) {
-    setPreference(value);
-    const storage = deviceStorage();
-    if (storage) saveLanguage(restaurantId, value, storage);
+  function select(_value: Language) {
+    // English only: switching languages is disabled.
   }
   return [language, select] as const;
 }
 
-// The language of a screen that knows no restaurant: still loading, an invalid link, an ended order.
+// English only. The language of a screen that knows no restaurant: still loading, an invalid
+// link, an ended order.
 export function useFallbackLanguage() {
-  const [language, setLanguage] = useState<Language>(
-    () => shown ?? readGuestLanguage(deviceStorage(), navigator.languages),
-  );
+  const language: Language = "en";
   usePageLanguage(language);
-  function select(value: Language) {
-    setLanguage(value);
-    const storage = deviceStorage();
-    if (storage) saveGuestLanguage(value, storage);
+  function select(_value: Language) {
+    // English only: switching languages is disabled.
   }
   return [language, select] as const;
 }

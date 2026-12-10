@@ -12,7 +12,6 @@ import type { CurrentAccount } from "./api";
 import { accountMessages } from "./messages";
 import { staffManagementItems, type StaffDestination } from "./navigation";
 import { AuthBoundary } from "./AuthBoundary";
-import { LanguageSwitch } from "./LanguageSwitch";
 import { LogoutButton } from "./LogoutButton";
 import { InstallSection } from "./InstallSection";
 
@@ -82,10 +81,6 @@ function Home({ account, passwordChanged }: { account: CurrentAccount; passwordC
                 </div>
               ))}
             </dl>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-sm text-muted-foreground">{m.language}</span>
-              <LanguageSwitch />
-            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Link
                 to="/staff/change-password"

@@ -9,7 +9,6 @@ import { useDocumentTheme } from "@/lib/useDocumentTheme";
 import { useStaffLanguage } from "@/lib/useStaffLanguage";
 import { accountQuery } from "./queries";
 import { accountMessages } from "./messages";
-import { LanguageSwitch } from "./LanguageSwitch";
 import { StaffNav } from "./StaffNav";
 import { useInstallableApp } from "./useInstallApp";
 
@@ -19,9 +18,9 @@ import { useInstallableApp } from "./useInstallApp";
 // The shell sets the available width; each page chooses its own content width.
 // Every staff page, sign-in included, makes the staff app installable. Only signed-in pages take the
 // restaurant's theme; sign-in and the first password change keep the default palette.
-// Before signing in, the language switch sits under the brand, so a new employee can change it
-// before reading anything else. With online ordering, every signed-in page carries the pending banner,
-// and a device that kept its lock-screen push subscription registers it for whoever signed in.
+// English only: there is no language switch. With online ordering, every signed-in page carries
+// the pending banner, and a device that kept its lock-screen push subscription registers it for
+// whoever signed in.
 export function StaffLayout({ children }: { children: ReactNode }) {
   const identity = useQuery(accountQuery);
   const account = identity.data;
@@ -38,10 +37,7 @@ export function StaffLayout({ children }: { children: ReactNode }) {
       <PushProvider key={pushScope} account={account}>
         <div className="flex min-h-dvh flex-col items-center px-4 pt-[max(3rem,env(safe-area-inset-top))] pb-10">
           {!identifying && (
-            <>
-              <BrandMark caption={accountMessages[language].brandCaption} className="mb-5" />
-              <LanguageSwitch className="mb-6" />
-            </>
+            <BrandMark caption={accountMessages[language].brandCaption} className="mb-5" />
           )}
           <main className="w-full">{children}</main>
         </div>

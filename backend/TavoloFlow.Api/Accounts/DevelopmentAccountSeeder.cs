@@ -111,7 +111,7 @@ public sealed class DevelopmentAccountSeeder(
         {
             Id = options.RestaurantId,
             Name = options.RestaurantName.Trim(),
-            DefaultLanguage = "zh",
+            DefaultLanguage = "en",
         };
         restaurant.Users.Add(
             CreateUser(ownerName, options.Owner.Password, RestaurantUserRole.Owner)

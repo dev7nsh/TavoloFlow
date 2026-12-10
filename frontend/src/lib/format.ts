@@ -1,9 +1,9 @@
 import type { Language } from "./language.ts";
 
-// Every restaurant currently uses Europe/Rome; the API sends UTC timestamps.
-export const RESTAURANT_TIME_ZONE = "Europe/Rome";
+// Every restaurant currently uses Asia/Kolkata; the API sends UTC timestamps.
+export const RESTAURANT_TIME_ZONE = "Asia/Kolkata";
 
-// Parse base-10 digits as integers: never round a binary floating-point euro amount.
+// Parse base-10 digits as integers: never round a binary floating-point rupee amount.
 // Prices must be positive; allowZero admits amounts such as a waived charge.
 export function parsePrice(value: string, allowZero = false): number | null {
   const match = /^(\d{1,14})(?:[.,](\d{1,2}))?$/.exec(value.trim());
@@ -20,22 +20,24 @@ export function formatCents(cents: number): string {
   return `${amount / 100n}.${(amount % 100n).toString().padStart(2, "0")}`;
 }
 
-// "€ 12.50"; Italian uses a decimal comma.
-export function formatMoney(cents: number, language: Language = "zh"): string {
+// "₹ 12.50", formatted for India (en-IN).
+export function formatMoney(cents: number, language: Language = "en"): string {
   // Older quoted deliveries can carry a total that JSON numbers cannot represent to the cent.
   if (!Number.isSafeInteger(cents)) return "—";
-  const amount = formatCents(cents);
-  return `€ ${language === "it" ? amount.replace(".", ",") : amount}`;
+  void language;
+  return `₹ ${formatCents(cents)}`;
 }
 
-// "2.5 km", from metres; Italian uses a decimal comma.
-export function formatKm(meters: number, language: Language = "zh"): string {
-  const km = String(Math.round(meters / 100) / 10);
-  return `${language === "it" ? km.replace(".", ",") : km} km`;
+// "2.5 km", from metres.
+export function formatKm(meters: number, language: Language = "en"): string {
+  void language;
+  return `${String(Math.round(meters / 100) / 10)} km`;
 }
 
-// Locales for dates and times. English uses the British day/month order of the restaurant's region.
-const locales: Record<Language, string> = { zh: "zh-CN", it: "it-IT", en: "en-GB" };
+// Locales for dates and times. English only, India (en-IN).
+// zh/it entries are kept only so the record still covers the Language type; they are never
+// selected at runtime because every language hook forces "en".
+const locales: Record<Language, string> = { zh: "en-IN", it: "en-IN", en: "en-IN" };
 
 export function formatCalendarDate(value: string, language: Language) {
   return new Date(`${value}T00:00:00Z`).toLocaleDateString(locales[language], {
@@ -46,7 +48,7 @@ export function formatCalendarDate(value: string, language: Language) {
 
 export function formatDateTime(
   value: string | number,
-  language: Language = "zh",
+  language: Language = "en",
   timeZone = RESTAURANT_TIME_ZONE,
 ) {
   return new Date(value).toLocaleString(locales[language], { timeZone });
@@ -80,7 +82,7 @@ export function formatPickupDate(date: string, language: Language) {
 // "19:05" in the restaurant's time zone, for compact rows where the date is implied.
 export function formatTime(
   value: string | number,
-  language: Language = "zh",
+  language: Language = "en",
   timeZone = RESTAURANT_TIME_ZONE,
 ) {
   return new Date(value).toLocaleTimeString(locales[language], {
@@ -97,7 +99,7 @@ const weekday = (value: string | number, language: Language, timeZone: string) =
 // "Wed 12:00" in the restaurant's time zone, for moments within the coming week.
 export function formatWeekdayTime(
   value: string | number,
-  language: Language = "zh",
+  language: Language = "en",
   timeZone = RESTAURANT_TIME_ZONE,
 ) {
   return `${weekday(value, language, timeZone)} ${formatTime(value, language, timeZone)}`;
@@ -107,7 +109,7 @@ export function formatWeekdayTime(
 // before, so it reads 24:00, as the hours editor writes it, never as a 00:00 already past.
 export function formatClosingTime(
   value: string | number,
-  language: Language = "zh",
+  language: Language = "en",
   timeZone = RESTAURANT_TIME_ZONE,
 ) {
   const time = formatTime(value, language, timeZone);
@@ -117,7 +119,7 @@ export function formatClosingTime(
 // "Wed 24:00" rather than "Thu 00:00" for an end at midnight.
 export function formatWeekdayClosingTime(
   value: string | number,
-  language: Language = "zh",
+  language: Language = "en",
   timeZone = RESTAURANT_TIME_ZONE,
 ) {
   const time = formatClosingTime(value, language, timeZone);

@@ -1,11 +1,12 @@
-import { browserLanguage, isLanguage, type Language } from "../../lib/language.ts";
+import { isLanguage, type Language } from "../../lib/language.ts";
 
 // The last language a customer chose on this device, at any restaurant. Read only while no restaurant
 // is known; a loaded menu or order keeps its own restaurant's rule.
 export const guestLanguageKey = "tavoloflow:guest-language";
 
-export function selectedLanguage(preference: string | null, fallback: Language): Language {
-  return isLanguage(preference) ? preference : fallback;
+export function selectedLanguage(_preference: string | null, _fallback: Language): Language {
+  // English only: ignore any stored preference and the restaurant default.
+  return "en";
 }
 
 export function languageStorageKey(restaurantId: string) {
@@ -47,10 +48,11 @@ export function saveLanguage(
 }
 
 export function readGuestLanguage(
-  storage: Pick<Storage, "getItem"> | null,
-  browserLanguages: readonly string[],
+  _storage: Pick<Storage, "getItem"> | null,
+  _browserLanguages: readonly string[],
 ): Language {
-  return (storage && read(guestLanguageKey, storage)) ?? browserLanguage(browserLanguages);
+  // English only.
+  return "en";
 }
 
 export function saveGuestLanguage(language: Language, storage: Pick<Storage, "setItem">) {
