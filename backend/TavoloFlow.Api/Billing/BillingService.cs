@@ -172,7 +172,7 @@ public sealed class BillingService(ApplicationDbContext db, TimeProvider clock)
             || amount is null or < 0 or > InputRules.MaxSafeCents
         )
             throw ApiException.Validation(
-                "Provide a valid bill version and an amount in whole euro cents."
+                "Provide a valid bill version and an amount in whole rupee cents."
             );
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         // Never lock an entrance (restaurant or table) row after this one.

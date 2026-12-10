@@ -8,7 +8,6 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { PeriodFields } from "@/features/subscriptions/PeriodFields";
 import { platformSubscriptionMessages } from "@/features/subscriptions/messages";
@@ -20,7 +19,7 @@ import {
 } from "@/features/subscriptions/state";
 import { formatCalendarDate, formatMoney, parsePrice, RESTAURANT_TIME_ZONE } from "@/lib/format";
 import { randomUuid } from "@/lib/ids";
-import { LANGUAGE_NAMES, LANGUAGES } from "@/lib/language";
+// English only: no language choice is offered when creating a restaurant.
 import { DEFAULT_THEME, isTheme } from "@/lib/theme";
 import { useLiveView } from "@/lib/useLiveView";
 import { useStaffLanguage } from "@/lib/useStaffLanguage";
@@ -198,18 +197,10 @@ function NewRestaurant({
             </div>
             <div className="space-y-2">
               <Label htmlFor="create-language">{m.menuLanguage}</Label>
-              <NativeSelect
-                id="create-language"
-                name="language"
-                defaultValue="zh"
-                className="w-full"
-              >
-                {LANGUAGES.map((value) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {LANGUAGE_NAMES[value]}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <input type="hidden" name="language" value="en" />
+              <p id="create-language" className="text-sm font-medium">
+                English
+              </p>
             </div>
           </Group>
           <Group legend={m.accounts}>

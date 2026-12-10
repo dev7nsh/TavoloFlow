@@ -263,7 +263,7 @@ function DeliveryDetails({
           {m.quoteHint}
           {range && (
             <span className="block">
-              {/* A range reads as amounts ("€ 0.00–€ 5.00"); "free" only when every band is. */}
+              {/* A range reads as amounts ("₹ 0.00–₹ 5.00"); "free" only when every band is. */}
               {m.feeSummary(
                 range.minCents === range.maxCents
                   ? money(range.minCents)
