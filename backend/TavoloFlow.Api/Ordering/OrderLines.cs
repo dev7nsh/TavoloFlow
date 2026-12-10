@@ -32,7 +32,7 @@ internal static class OrderLines
             )
                 throw OrderErrors.Invalid(
                     $"items[{index}]",
-                    "Each line needs a valid dish, 1–20 portions, a remark of at most 200 characters, a list of at most 50 distinct options (empty for none) and a confirmed price in positive whole euro cents."
+                    "Each line needs a valid dish, 1–20 portions, a remark of at most 200 characters, a list of at most 50 distinct options (empty for none) and a confirmed price in positive whole rupee cents."
                 );
         }
         if (lines.Sum(x => x.Quantity) > 100)

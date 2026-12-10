@@ -207,18 +207,20 @@ export function GuestPanel({ guest, language }: { guest: Guest; language: Langua
           <label htmlFor="guest-join-code" className="block text-center text-sm font-medium">
             {m.code}
           </label>
-          {/* Keep IME text unchanged while editing; the API normalizes case on submission. */}
+          {/* Digits only: a four-digit join code, numbers only. Non-digits are dropped as typed. */}
           <Input
             id="guest-join-code"
             autoComplete="off"
-            autoCapitalize="characters"
+            autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
+            inputMode="numeric"
+            pattern="[0-9]*"
             maxLength={4}
             // Four dots, sized like the code: the field reads as a short code to type, not a line.
             placeholder="····"
             value={guest.input}
-            onChange={(e) => guest.setInput(e.target.value)}
+            onChange={(e) => guest.setInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
             className="mx-auto block h-16 w-56 pl-[0.5em] text-center font-mono text-3xl font-semibold tracking-[0.5em] placeholder:text-muted-foreground/40"
             aria-describedby="guest-feedback"
             disabled={guest.busy || !guest.entranceAllowed}

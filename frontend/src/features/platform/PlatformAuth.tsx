@@ -19,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import { ApiError, errorMessage } from "@/lib/api";
 import { changePlatformPassword, platformLogin } from "./api";
 import { platformQuery, replacePlatform, type PlatformIdentity } from "./identity";
-import { LanguageSwitch } from "@/features/accounts/LanguageSwitch";
 import { listSearch } from "./list-search";
 import { useDocumentLanguage } from "@/lib/useDocumentLanguage";
 import { useStaffLanguage } from "@/lib/useStaffLanguage";
@@ -29,8 +28,8 @@ import { usePushSubscription } from "@/features/push/usePushSubscription";
 import { useInstallableApp } from "@/features/accounts/useInstallApp";
 import { platformMessages } from "./messages";
 
-// Platform pages share the store pages' device language; the switch stays in the header, next to
-// the signed-in administrator's menu. The identity query is the one PlatformBoundary observes.
+// Platform pages are English only; the account menu stays in the header. The identity query
+// is the one PlatformBoundary observes.
 export function PlatformLayout({ children }: { children: ReactNode }) {
   const language = useStaffLanguage();
   const identity = useQuery(platformQuery).data;
@@ -40,11 +39,9 @@ export function PlatformLayout({ children }: { children: ReactNode }) {
     <PushProvider key={identity?.userId ?? "anonymous"} account={identity} scope="/platform">
       <div className="min-h-dvh">
         <header className="border-b bg-card pt-safe">
-          {/* Phones: the brand on its own row, then the language switch and the account menu at the
-            right; one row from sm. */}
+          {/* Phones: the brand on its own row, then the account menu at the right; one row from sm. */}
           <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
             <BrandMark caption={platformMessages[language].brandCaption} className="mr-auto" />
-            <LanguageSwitch />
             {identity && <AccountMenu key={identity.userId} account={identity} />}
           </div>
         </header>

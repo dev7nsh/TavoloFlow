@@ -21,8 +21,8 @@ public sealed class DemoSeederTests(PostgreSqlFixture database) : IClassFixture<
         var restaurant = await db.Restaurants.SingleAsync();
         Assert.Equal("Demo Ramen", restaurant.Name);
         Assert.Equal("en", restaurant.DefaultLanguage);
-        Assert.Equal("EUR", restaurant.CurrencyCode);
-        Assert.Equal("Europe/Rome", restaurant.TimeZone);
+        Assert.Equal("INR", restaurant.CurrencyCode);
+        Assert.Equal("Asia/Kolkata", restaurant.TimeZone);
         Assert.Equal(RestaurantTheme.Lacquer, restaurant.Theme);
         Assert.Equal(RestaurantServiceStatus.Active, restaurant.ServiceStatus);
         Assert.True(restaurant.OrderingEnabled);

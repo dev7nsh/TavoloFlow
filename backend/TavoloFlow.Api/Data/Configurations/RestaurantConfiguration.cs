@@ -23,9 +23,9 @@ internal sealed class RestaurantConfiguration : IEntityTypeConfiguration<Restaur
                 );
                 table.HasCheckConstraint(
                     "ck_restaurant_default_language",
-                    "default_language IN ('zh', 'it', 'en')"
+                    "default_language IN ('en')"
                 );
-                table.HasCheckConstraint("ck_restaurant_currency", "currency_code = 'EUR'");
+                table.HasCheckConstraint("ck_restaurant_currency", "currency_code = 'INR'");
                 table.HasCheckConstraint(
                     "ck_restaurant_service_status",
                     "service_status IN ('ACTIVE', 'SUSPENDED')"
@@ -102,7 +102,7 @@ internal sealed class RestaurantConfiguration : IEntityTypeConfiguration<Restaur
             .HasColumnName("time_zone")
             .HasMaxLength(64)
             .IsRequired()
-            .HasDefaultValue("Europe/Rome")
+            .HasDefaultValue("Asia/Kolkata")
             .ValueGeneratedNever();
 
         builder
@@ -110,7 +110,7 @@ internal sealed class RestaurantConfiguration : IEntityTypeConfiguration<Restaur
             .HasColumnName("currency_code")
             .HasColumnType("character(3)")
             .IsRequired()
-            .HasDefaultValue("EUR")
+            .HasDefaultValue("INR")
             .ValueGeneratedNever();
 
         builder

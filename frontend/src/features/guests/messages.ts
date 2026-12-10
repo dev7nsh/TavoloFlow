@@ -67,7 +67,7 @@ export const guestMessages = {
   },
   en: {
     title: "Join this visit",
-    hint: "Enter the four-character code shared by staff or someone at your table. Uppercase or lowercase is fine.",
+    hint: "Enter the four-digit code shared by staff or someone at your table. Numbers only.",
     code: "Table join code",
     join: "Verify code",
     skip: "Browse menu first",
@@ -85,7 +85,7 @@ export const guestMessages = {
     copied: "Copied",
     copyFailed: "Automatic copying is unavailable. Select the code and copy it manually.",
     wrong: "Incorrect code. Check with staff or someone at your table.",
-    invalid: "Enter four valid characters.",
+    invalid: "Enter four valid digits.",
     retry: "Check access again",
     unknown:
       "Verification result is unknown. Check your access; verification will not be resent automatically.",
