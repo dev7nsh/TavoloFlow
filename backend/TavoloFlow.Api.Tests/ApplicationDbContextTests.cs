@@ -93,8 +93,8 @@ public sealed class ApplicationDbContextTests(PostgreSqlFixture database)
         Assert.Equal(DateTimeKind.Utc, saved.DiningSession.OpenedAt.Kind);
         Assert.True(saved.CreatedAt > DateTime.UnixEpoch);
         Assert.Equal(RestaurantServiceStatus.Active, saved.Restaurant.ServiceStatus);
-        Assert.Equal("EUR", saved.Restaurant.CurrencyCode);
-        Assert.Equal("Europe/Rome", saved.Restaurant.TimeZone);
+        Assert.Equal("INR", saved.Restaurant.CurrencyCode);
+        Assert.Equal("Asia/Kolkata", saved.Restaurant.TimeZone);
         var user = await read.RestaurantUsers.SingleAsync(user => user.Id == visit.UserId);
         Assert.Equal(RestaurantUserRole.Owner, user.Role);
         Assert.Equal(1, user.CredentialVersion);

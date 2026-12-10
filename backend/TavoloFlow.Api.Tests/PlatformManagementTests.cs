@@ -85,8 +85,8 @@ public sealed class PlatformManagementTests(PostgreSqlFixture database)
         var created = await Create(admin);
         Assert.Equal("SUSPENDED", created.Restaurant.ServiceStatus);
         Assert.False(created.Restaurant.OrderingEnabled);
-        Assert.Equal("EUR", created.Restaurant.CurrencyCode);
-        Assert.Equal("Europe/Rome", created.Restaurant.TimeZone);
+        Assert.Equal("INR", created.Restaurant.CurrencyCode);
+        Assert.Equal("Asia/Kolkata", created.Restaurant.TimeZone);
         Assert.Equal(2, created.Credentials.Length);
         Assert.NotEqual(
             created.Credentials[0].TemporaryPassword,
