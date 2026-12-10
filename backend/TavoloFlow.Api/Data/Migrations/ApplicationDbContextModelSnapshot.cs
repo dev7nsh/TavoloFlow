@@ -1270,7 +1270,7 @@ namespace TavoloFlow.Api.Data.Migrations
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasColumnType("character(3)")
-                        .HasDefaultValue("EUR")
+                        .HasDefaultValue("INR")
                         .HasColumnName("currency_code");
 
                     b.Property<string>("DefaultLanguage")
@@ -1399,7 +1399,7 @@ namespace TavoloFlow.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
-                        .HasDefaultValue("Europe/Rome")
+                        .HasDefaultValue("Asia/Kolkata")
                         .HasColumnName("time_zone");
 
                     b.HasKey("Id");
@@ -1410,9 +1410,9 @@ namespace TavoloFlow.Api.Data.Migrations
 
                     b.ToTable("restaurants", null, t =>
                         {
-                            t.HasCheckConstraint("ck_restaurant_currency", "currency_code = 'EUR'");
+                            t.HasCheckConstraint("ck_restaurant_currency", "currency_code = 'INR'");
 
-                            t.HasCheckConstraint("ck_restaurant_default_language", "default_language IN ('zh', 'it', 'en')");
+                            t.HasCheckConstraint("ck_restaurant_default_language", "default_language IN ('en')");
 
                             t.HasCheckConstraint("ck_restaurant_delivery_min_order", "delivery_min_order_cents IS NULL OR delivery_min_order_cents BETWEEN 1 AND 9007199254740991");
 

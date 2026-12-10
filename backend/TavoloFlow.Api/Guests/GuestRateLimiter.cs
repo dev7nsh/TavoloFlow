@@ -13,7 +13,8 @@ public sealed class GuestRateLimitOptions
     public int JoinsPerSessionPerFiveMinutes { get; set; } = 30;
 }
 
-// A four-character join code has only about 20 bits of entropy, so attempts are limited per IP and per session.
+// A four-digit join code has only 10,000 combinations (about 13 bits of entropy), so attempts
+// are limited per IP and per session. Rate limiting is what protects a digits-only code.
 public sealed class GuestRateLimiter(IOptions<GuestRateLimitOptions> options) : IDisposable
 {
     private readonly FixedWindowLimiter ips = new(

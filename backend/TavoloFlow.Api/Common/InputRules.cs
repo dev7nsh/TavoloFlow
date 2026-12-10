@@ -11,8 +11,9 @@ public static class InputRules
     public const long MaxSafeCents = 9_007_199_254_740_991;
 
     // Supported menu and guest UI languages, the only list of them in C#.
-    // The database check constraints repeat it, so adding a language also needs a migration.
-    public static readonly IReadOnlyList<string> Languages = ["zh", "it", "en"];
+    // English only: the database check constraints repeat it, so adding a language
+    // also needs a migration.
+    public static readonly IReadOnlyList<string> Languages = ["en"];
 
     public static bool IsLanguage([NotNullWhen(true)] string? value) =>
         value is not null && Languages.Contains(value);

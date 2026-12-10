@@ -1,44 +1,38 @@
+// English only. The Language union is kept so every messages.ts table (still keyed by
+// zh/it/en) type-checks, but no UI path can ever select zh or it: LANGUAGES drives every
+// language list in the app, and browserLanguage() always returns "en".
 export type Language = "zh" | "it" | "en";
 export type Names = { nameZh: string | null; nameIt: string | null; nameEn: string | null };
 
-export const LANGUAGES: readonly Language[] = ["zh", "it", "en"];
+export const LANGUAGES: readonly Language[] = ["en"];
 
-// Each language names itself, so someone who cannot read the current interface still finds theirs.
+// Only English is offered; the cast keeps the Record<Language, string> shape that callers
+// (e.g. RestaurantPage) expect, without exposing zh/it names anywhere.
 export const LANGUAGE_NAMES: Record<Language, string> = {
-  zh: "中文",
-  it: "Italiano",
   en: "English",
-};
+} as Record<Language, string>;
 
 export function isLanguage(value: unknown): value is Language {
   return value === "zh" || value === "it" || value === "en";
 }
 
-// The first browser language we support, by primary subtag: "zh-TW" is Chinese, "it-IT" Italian.
-export function browserLanguage(languages: readonly string[]): Language {
-  for (const tag of languages) {
-    const primary = tag.split("-")[0].toLowerCase();
-    if (isLanguage(primary)) return primary;
-  }
+// English only: ignore the browser's languages.
+export function browserLanguage(_languages: readonly string[]): Language {
   return "en";
 }
 
-const htmlLanguages: Record<Language, string> = { zh: "zh-CN", it: "it", en: "en" };
-
 // The value for <html lang>, so screen readers and fonts pick the right language.
-export function htmlLang(language: Language) {
-  return htmlLanguages[language];
+export function htmlLang(_language: Language) {
+  return "en";
 }
 
-// An explicit viewer choice takes precedence over the restaurant's persistent preference.
+// English first: show the English name whenever one exists, then the restaurant default.
 export function displayName(names: Names, defaultLanguage: Language, selectedLanguage?: Language) {
   const values = { zh: names.nameZh, it: names.nameIt, en: names.nameEn };
   const priority = new Set<Language>([
-    ...(selectedLanguage ? [selectedLanguage] : []),
-    defaultLanguage,
-    "it",
-    "zh",
     "en",
+    defaultLanguage,
+    ...(selectedLanguage ? [selectedLanguage] : []),
   ]);
   const language = [...priority].find((key) => values[key]?.trim()) ?? defaultLanguage;
   return { text: values[language]?.trim() ?? "", language };

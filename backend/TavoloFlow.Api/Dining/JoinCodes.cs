@@ -8,7 +8,8 @@ namespace TavoloFlow.Api.Dining;
 
 public sealed class JoinCodes(IDataProtectionProvider protection)
 {
-    public const string Alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    // Digits only: the join code is a four-digit number (OTP-style), not alphanumeric.
+    public const string Alphabet = "0123456789";
 
     public string Generate() =>
         new(

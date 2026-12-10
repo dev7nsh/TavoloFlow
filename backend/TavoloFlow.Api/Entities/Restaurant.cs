@@ -21,8 +21,8 @@ public sealed class Restaurant
     public Guid Id { get; set; }
     public required string Name { get; set; }
     public required string DefaultLanguage { get; set; }
-    public string TimeZone { get; set; } = "Europe/Rome";
-    public string CurrencyCode { get; set; } = "EUR";
+    public string TimeZone { get; set; } = "Asia/Kolkata";
+    public string CurrencyCode { get; set; } = "INR";
     public RestaurantServiceStatus ServiceStatus { get; set; } = RestaurantServiceStatus.Suspended;
     public bool OrderingEnabled { get; set; }
     public bool JoinCodeRequired { get; set; } = true;
