@@ -4,9 +4,8 @@ import { DishPrice } from "@/components/dish-price";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatMoney } from "@/lib/format";
-import { displayName, isLanguage, LANGUAGES, type Language } from "@/lib/language";
+import { displayName, type Language } from "@/lib/language";
 import { useHistorySheet } from "@/lib/useHistorySheet";
 import { cn } from "@/lib/utils";
 import type { MenuItem, OptionGroup } from "@/features/menu/api";
@@ -23,10 +22,8 @@ import {
 import { totalCents, type CartLine } from "@/features/orders/state";
 import type { PublicMenu } from "./api";
 import { MenuCategoryNav } from "./MenuCategoryNav";
-import { allergenNames, languageLabels, messages } from "./messages";
+import { allergenNames, messages } from "./messages";
 import { useFallbackLanguage } from "./useGuestLanguage";
-
-const shortLabels: Record<Language, string> = { zh: "中文", it: "IT", en: "EN" };
 
 // What the menu reads from a cart; the QR cart (useCart) and the online cart (useOnlineCart) both have it.
 export type MenuCart = {
@@ -38,6 +35,8 @@ export type MenuCart = {
 // The menu and the language its names fall back to: the QR and online bootstraps both carry them.
 type MenuData = { restaurant: { defaultLanguage: Language }; menu: PublicMenu["menu"] };
 
+// English only: the guest language toggle renders nothing. Call sites (menu header,
+// checkout, guest fallback) are left in place so no import or prop breaks.
 export function LanguageToggle({
   language,
   select,
@@ -45,30 +44,9 @@ export function LanguageToggle({
   language: Language;
   select: (value: Language) => void;
 }) {
-  return (
-    <ToggleGroup
-      aria-label={messages[language].languages}
-      variant="outline"
-      spacing={0}
-      value={[language]}
-      // Pressing the current language again would empty the group; keep the selection instead.
-      onValueChange={(values) => {
-        if (isLanguage(values[0])) select(values[0]);
-      }}
-    >
-      {LANGUAGES.map((value) => (
-        <ToggleGroupItem
-          key={value}
-          value={value}
-          lang={value}
-          aria-label={languageLabels[value]}
-          className="bg-card px-2.5 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-        >
-          {shortLabels[value]}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  );
+  void language;
+  void select;
+  return null;
 }
 
 export function MenuHeader({

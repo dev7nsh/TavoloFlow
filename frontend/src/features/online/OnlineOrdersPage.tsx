@@ -49,7 +49,7 @@ const progressBadges = { preparing: "warning", ready: "success", cancelled: "out
 // Less than this left: the countdown turns red, so someone decides before the request expires.
 const URGENT_SECONDS = 180;
 
-// An amount that never wraps between the euro sign and the digits inside a longer line.
+// An amount that never wraps between the rupee sign and the digits inside a longer line.
 const amount = (cents: number, language: Language) =>
   formatMoney(cents, language).replace(" ", "\u00a0");
 

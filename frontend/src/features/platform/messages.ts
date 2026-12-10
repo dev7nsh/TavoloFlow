@@ -410,7 +410,7 @@ export const platformMessages: Record<Language, typeof zh> = {
       "Without a code, while the table is open guests join and order just by scanning its QR code. You can change this later in the restaurant’s details.",
     ownerContact: "Owner contact (optional)",
     mapsOptional: "Google Maps link (optional)",
-    monthlyFee: "Default monthly fee (EUR, optional)",
+    monthlyFee: "Default monthly fee (INR, optional)",
     includePeriod: "Also register the first subscription period",
     createAgain: "Create again with the same ID",
     create: "Create restaurant and two accounts",
