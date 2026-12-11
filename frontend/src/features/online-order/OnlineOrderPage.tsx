@@ -242,10 +242,7 @@ function OrderContent({
             {step !== null && <OrderProgress step={step} delivery={delivery} language={language} />}
             {view === "waiting" && (
               <p className="text-sm leading-6">
-                {/* Chinese sentences follow each other without a space. */}
-                {[m.waitingHint(formatTime(order.expiresAt, language)), m.updating].join(
-                  language === "zh" ? "" : " ",
-                )}
+                {[m.waitingHint(formatTime(order.expiresAt, language)), m.updating].join(" ")}
               </p>
             )}
             {/* When the order did not go ahead, calling is the next step: the phone moves here. */}

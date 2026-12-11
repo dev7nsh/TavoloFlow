@@ -7,13 +7,14 @@ import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHistorySheet } from "@/lib/useHistorySheet";
 import { useMediaQuery, WIDE_SCREEN } from "@/lib/useMediaQuery";
-import { useDocumentTheme } from "@/lib/useDocumentTheme";
+import { cn } from "@/lib/utils";
 import { publicMenuQuery, type PublicMenu } from "./api";
 import { GuestFallback } from "./GuestFallback";
 import { messages } from "./messages";
-import { CartBar, MenuHeader, MenuList, MenuSkeleton } from "./PublicMenuViews";
+import { CartBar, ItemAddedBar, MenuHeader, MenuList, MenuSkeleton } from "./PublicMenuViews";
 import { useRestaurantLanguage } from "./useGuestLanguage";
 import { GuestPanel } from "@/features/guests/GuestPanel";
+import { JoinOtpDialog } from "@/features/guests/JoinOtpDialog";
 import { guestKeys } from "@/features/guests/api";
 import { useGuestVisit } from "@/features/guests/useGuestVisit";
 import { useCart } from "@/features/orders/useCart";
@@ -41,8 +42,9 @@ function MenuContent({
     data.restaurant.id,
     data.restaurant.defaultLanguage,
   );
-  // Only a loaded menu is themed: loading and invalid-QR screens keep the default palette.
-  useDocumentTheme(data.restaurant.theme);
+  // The QR guest menu stays in the default white palette on purpose: the
+  // restaurant theme (cream banner, terracotta actions) is not applied here,
+  // so the menu, header and sheets all read as clean white minimal UI.
   const guest = useGuestVisit(token, data, confirmedAt, error);
   const cart = useCart(token, data, guest, confirmedAt);
   const wide = useMediaQuery(WIDE_SCREEN);
@@ -52,8 +54,10 @@ function MenuContent({
   const canRestoreCart =
     cart.cart.lines.length > 0 || !!cart.cart.pending || !!cart.receipt || !!cart.blocked;
   const cartSheet = useHistorySheet("cart", canRestoreCart);
-  // Set when the phone cart closes to let the guest join first: focus then goes to the join control.
-  const focusJoin = useRef(false);
+  // The OTP popup, opened when an unverified guest taps Review order (wide screen and
+  // phone alike). It closes by itself once the guest is verified; the order is not
+  // auto-submitted, the guest taps Review order again afterwards.
+  const [otpDialogOpen, setOtpDialogOpen] = useState(false);
   const m = messages[language];
   const om = orderMessages[language];
   // Guests need no difference between a suspended restaurant and one without QR dine-in.
@@ -84,17 +88,23 @@ function MenuContent({
           </SheetClose>
         )
       }
-      onUnverified={
-        wide
-          ? undefined
-          : () => {
-              focusJoin.current = true;
-              cartSheet.hide();
-            }
-      }
+      // Unverified + Review order: open the OTP popup instead of only focusing the
+      // page-top join form. On phones the cart sheet closes first so the popup is visible.
+      onUnverified={() => {
+        setOtpDialogOpen(true);
+        if (!wide) cartSheet.hide();
+      }}
       onDone={wide ? undefined : cartSheet.hide}
     />
   );
+  // The "item added" bar: only while the last added dish is still in the cart.
+  // It replaces the phone cart bar while it shows, and sits fixed at the bottom
+  // on wide screens too; the page pads its bottom so it never covers the footer.
+  const lastAddedLine =
+    cart.lastAdded && !guest.visit.ended
+      ? cart.cart.lines.find((line) => line.item.id === cart.lastAdded!.item.id)
+      : undefined;
+  const showAddedBar = !!lastAddedLine && cart.cart.lines.length > 0;
   const menu = (
     <MenuList
       data={data}
@@ -102,10 +112,11 @@ function MenuContent({
       cart={cart}
       categoryId={categoryId}
       selectCategory={setCategoryId}
+      itemAddedVisible={showAddedBar}
     />
   );
   return (
-    <div lang={language} className="min-h-dvh">
+    <div lang={language} className="min-h-dvh bg-white">
       <MenuHeader
         data={data}
         language={language}
@@ -113,7 +124,34 @@ function MenuContent({
         refreshing={refreshing}
         refresh={refresh}
       />
-      <div className="mx-auto max-w-6xl px-4 pb-36 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8 lg:pb-12">
+      <JoinOtpDialog
+        open={otpDialogOpen}
+        onClose={() => setOtpDialogOpen(false)}
+        guest={guest}
+        language={language}
+        tableLabel={data.table.tableLabel}
+      />
+      {showAddedBar && (
+        <ItemAddedBar
+          lines={cart.cart.lines}
+          lastAddedItem={cart.lastAdded!.item}
+          defaultLanguage={data.restaurant.defaultLanguage}
+          language={language}
+          onContinue={() => {
+            if (wide) {
+              document.getElementById("cart")?.scrollIntoView({ behavior: "smooth" });
+            } else {
+              cartSheet.show();
+            }
+          }}
+        />
+      )}
+      <div
+        className={cn(
+          "mx-auto max-w-6xl px-4 pb-36 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8 lg:pb-12",
+          showAddedBar && "pb-52 lg:pb-52",
+        )}
+      >
         <main className="min-w-0 space-y-5 pt-5">
           <GuestPanel guest={guest} language={language} />
           {guest.visit.ended ? (
@@ -175,7 +213,7 @@ function MenuContent({
       </div>
       {!wide && !guest.visit.ended && (
         <>
-          {cart.cart.lines.length > 0 && (
+          {!showAddedBar && cart.cart.lines.length > 0 && (
             <CartBar cart={cart} language={language} open={cartSheet.show} />
           )}
           <Sheet
@@ -188,15 +226,9 @@ function MenuContent({
               side="bottom"
               showCloseButton={false}
               aria-labelledby="cart-title"
-              finalFocus={() => {
-                if (!focusJoin.current) return true;
-                focusJoin.current = false;
-                return (
-                  document.getElementById("guest-join-code") ??
-                  document.getElementById("guest-join-direct") ??
-                  true
-                );
-              }}
+              // No focus jump back to the page join form: an unverified Review tap
+              // opens the OTP popup, and the dialog takes focus when it opens.
+              finalFocus={() => true}
               className="max-h-[90dvh] gap-0 rounded-t-3xl"
             >
               <div className="pb-safe overflow-y-auto px-4 pt-5">{cartPanel}</div>

@@ -10,11 +10,8 @@ namespace TavoloFlow.Api.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Existing rows must satisfy the new check constraints before they are added.
-            migrationBuilder.Sql("UPDATE restaurants SET currency_code = 'INR' WHERE currency_code <> 'INR'");
-            migrationBuilder.Sql("UPDATE restaurants SET time_zone = 'Asia/Kolkata' WHERE time_zone <> 'Asia/Kolkata'");
-            migrationBuilder.Sql("UPDATE restaurants SET default_language = 'en' WHERE default_language <> 'en'");
-
+            // Drop the old EUR/en-only check constraints FIRST, otherwise
+            // updating an existing EUR row to INR violates ck_restaurant_currency.
             migrationBuilder.DropCheckConstraint(
                 name: "ck_restaurant_currency",
                 table: "restaurants");
@@ -22,6 +19,11 @@ namespace TavoloFlow.Api.Data.Migrations
             migrationBuilder.DropCheckConstraint(
                 name: "ck_restaurant_default_language",
                 table: "restaurants");
+
+            // Now existing rows can be converted, before the new INR constraints are added.
+            migrationBuilder.Sql("UPDATE restaurants SET currency_code = 'INR' WHERE currency_code <> 'INR'");
+            migrationBuilder.Sql("UPDATE restaurants SET time_zone = 'Asia/Kolkata' WHERE time_zone <> 'Asia/Kolkata'");
+            migrationBuilder.Sql("UPDATE restaurants SET default_language = 'en' WHERE default_language <> 'en'");
 
             migrationBuilder.AlterColumn<string>(
                 name: "time_zone",

@@ -110,11 +110,15 @@ function merge(lines: CartLine[]) {
 }
 
 // The caller passes the menu's groups, so a dish with options is added only with a complete choice.
+// Quantity and remark come from the add-item popup: one call creates one line, and merge() still
+// folds it into an existing line with the same dish, options and note (summing the quantities).
 export function addItem<C extends CartDraft>(
   cart: C,
   item: MenuItem,
   groups: readonly OptionGroup[] = [],
   optionIds: readonly string[] = [],
+  quantity = 1,
+  remark = "",
 ): C {
   if (cart.pending) return cart;
   if (!item.isAvailable || !item.allergenReviewed) throw new CartError("unavailable");
@@ -122,7 +126,7 @@ export function addItem<C extends CartDraft>(
   const options = chosenOptions(item, groups, optionIds);
   return validateCart({
     ...cart,
-    lines: merge([...cart.lines, { item, options, quantity: 1, remark: "" }]),
+    lines: merge([...cart.lines, { item, options, quantity, remark }]),
   });
 }
 export function editLine<C extends CartDraft>(

@@ -49,6 +49,9 @@ export function useCart(token: string, data: PublicMenu, guest: Guest, confirmed
   const [blocked, setBlocked] = useState(initial.problem);
   const [message, setMessage] = useState<OrderMessage | null>(initial.problem);
   const [review, setReview] = useState<Review | null>(null);
+  // The dish of the most recent successful add, for the "item added" bar. It is only
+  // shown while that dish is still in the cart; the bar hides when the cart empties.
+  const [lastAdded, setLastAdded] = useState<{ item: MenuItem; at: number } | null>(null);
   const [receipt, setReceipt] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
   const current = useRef(cart);
@@ -132,15 +135,19 @@ export function useCart(token: string, data: PublicMenu, guest: Guest, confirmed
     cancel();
   }, [guest.verified, cancel]);
 
-  function edit(change: (value: Cart) => Cart) {
-    if (current.current.pending || ops.running()) return;
+  // True when the change applied; a failed add (sold out, changed menu, limits)
+  // leaves the cart alone and reports through the message instead.
+  function edit(change: (value: Cart) => Cart): boolean {
+    if (current.current.pending || ops.running()) return false;
     try {
       const next = change(current.current);
       setMessage(null);
       setReview(null);
       remember(next);
+      return true;
     } catch (e) {
       setMessage(e instanceof CartError ? e.issue : "generic");
+      return false;
     }
   }
 
@@ -306,9 +313,15 @@ export function useCart(token: string, data: PublicMenu, guest: Guest, confirmed
     review,
     receipt: guest.verified ? receipt : null,
     blocked,
-    // A dish with option groups comes from the option picker with the guest's choice.
-    add: (item: MenuItem, optionIds: string[] = []) =>
-      edit((c) => addItem(c, item, live.current.data.menu.optionGroups, optionIds)),
+    lastAdded,
+    // Every dish comes from the add-item popup now, with its options, quantity and
+    // cooking request. A failed add sets the message and never shows the added bar.
+    add: (item: MenuItem, optionIds: string[] = [], quantity = 1, remark = "") => {
+      const ok = edit((c) =>
+        addItem(c, item, live.current.data.menu.optionGroups, optionIds, quantity, remark),
+      );
+      if (ok) setLastAdded({ item, at: Date.now() });
+    },
     line: (index: number, patch: Partial<Pick<CartLine, "quantity" | "remark">>) =>
       edit((c) => editLine(c, index, patch)),
     prepare,

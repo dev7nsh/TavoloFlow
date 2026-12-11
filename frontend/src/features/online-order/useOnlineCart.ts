@@ -495,9 +495,10 @@ export function useOnlineCart(slug: string, data: OnlineMenu) {
       if (time && time !== refusedPickupTime) setRefusedPickupTime(undefined);
       setMessage((current) => (current === "pickupSlotChanged" ? null : current));
     },
-    // A dish with option groups comes from the option picker with the customer's choice.
-    add: (item: MenuItem, optionIds: string[] = []) =>
-      edit((c) => addItem(c, item, live.current.menu.optionGroups, optionIds)),
+    // Every dish comes from the add-item popup now, with its options, quantity and
+    // cooking request (same shared addItem as the QR cart).
+    add: (item: MenuItem, optionIds: string[] = [], quantity = 1, remark = "") =>
+      edit((c) => addItem(c, item, live.current.menu.optionGroups, optionIds, quantity, remark)),
     line: (index: number, patch: Partial<Pick<CartLine, "quantity" | "remark">>) =>
       edit((c) => editLine(c, index, patch)),
     checkout,

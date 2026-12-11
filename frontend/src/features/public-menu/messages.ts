@@ -23,6 +23,8 @@ type Messages = {
   unreviewed: string;
   allergyHint: string;
   scanToOrder: string;
+  // The Menu sheet's discount row: only shown when the menu has dishes on sale.
+  saleItems: string;
 };
 
 export const languageLabels: Record<Language, string> = {
@@ -54,6 +56,7 @@ export const messages: Record<Language, Messages> = {
     unreviewed: "过敏原信息待餐厅确认，请咨询服务员。",
     allergyHint: "如有食物过敏，请告知餐厅。过敏原信息不代表不存在交叉接触风险。",
     scanToOrder: "扫码点餐",
+    saleItems: "Items up to 50% off",
   },
   it: {
     menu: "Menu",
@@ -82,6 +85,7 @@ export const messages: Record<Language, Messages> = {
     allergyHint:
       "In caso di allergie alimentari, informa il personale. Le informazioni sugli allergeni non escludono il rischio di contaminazione crociata.",
     scanToOrder: "Scansiona per ordinare",
+    saleItems: "Items up to 50% off",
   },
   en: {
     menu: "Menu",
@@ -109,6 +113,7 @@ export const messages: Record<Language, Messages> = {
     allergyHint:
       "Tell the staff about any food allergies. Allergen information does not exclude the risk of cross-contact.",
     scanToOrder: "Scan to order",
+    saleItems: "Items up to 50% off",
   },
 };
 

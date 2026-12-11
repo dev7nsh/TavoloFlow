@@ -159,7 +159,13 @@ export function CartPanel({
         </div>
         {headerAction}
       </div>
-      {model.message && <Notice tone={messageTone(model.message)}>{m[model.message]}</Notice>}
+      {/* The "unverified" message is no longer shown as a small cart line: tapping Review
+          order opens the Enter Table OTP popup instead (JoinOtpDialog, via onUnverified),
+          which is the join prompt now. The string stays in messages.ts as a fallback.
+          prepare() may still set it, but it is suppressed here. */}
+      {model.message && model.message !== "unverified" && (
+        <Notice tone={messageTone(model.message)}>{m[model.message]}</Notice>
+      )}
       {model.blocked && model.message !== model.blocked && (
         <Notice tone="error">{m[model.blocked]}</Notice>
       )}
@@ -235,8 +241,17 @@ export function CartPanel({
               className="w-full"
               disabled={model.busy || !!model.cart.pending || !!model.blocked || guest.stale}
               onClick={() => {
-                // Phones close the sheet first so the join control the page focuses is reachable.
-                if (!guest.verified && guest.visit.sessionId) onUnverified?.();
+                // Unverified: open the OTP popup (onUnverified) instead of reviewing.
+                // guest.enter() un-skips, so the popup shows the code form straight
+                // away. prepare() is NOT called here: its unverified branch would set
+                // the small cart message and focus the page-top join form behind the
+                // dialog. After verification the guest taps Review order again and
+                // prepare() runs its normal verified path.
+                if (!guest.verified && guest.visit.sessionId) {
+                  onUnverified?.();
+                  guest.enter();
+                  return;
+                }
                 void model.prepare();
               }}
             >

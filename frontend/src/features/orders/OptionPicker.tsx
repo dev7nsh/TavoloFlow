@@ -1,14 +1,16 @@
 import { useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
 import { formatMoney } from "@/lib/format";
 import { displayName, type Language } from "@/lib/language";
 import { useClosingContent } from "@/lib/useClosingContent";
 import { cn } from "@/lib/utils";
 import type { MenuItem, MenuOption, OptionGroup } from "@/features/menu/api";
+import { ItemThumbnail } from "@/features/menu/ItemImage";
 import { allergenNames, messages } from "@/features/public-menu/messages";
 import { orderMessages } from "./messages";
 import { combinedAllergens, itemGroups, missingGroups, unitPriceCents } from "./options";
@@ -20,11 +22,19 @@ type Props = {
   language: Language;
   disabled: boolean;
   close: () => void;
-  add: (item: MenuItem, optionIds: string[]) => void;
+  // Quantity and cooking request come from this popup: one call creates one cart
+  // line (same dish, options and note merge, summing the quantities).
+  add: (item: MenuItem, optionIds: string[], quantity: number, remark: string) => void;
+  // Guest menu only: the full add-item popup (photo header, quantity stepper,
+  // cooking request, red total button). Staff keeps the plain options sheet:
+  // its add handler takes only the chosen options, so a stepper/remark there
+  // would silently do nothing.
+  showQuantityAndRemark?: boolean;
 };
 
 // The guest chooses a dish's options before it enters the cart. Required groups start empty: nothing is
-// preselected, so every required choice is the guest's own.
+// preselected, so every required choice is the guest's own. Every dish opens this popup, not only
+// dishes with option groups: dishes without groups still get quantity and a cooking request.
 export function OptionPicker(props: Props) {
   // Adding the dish clears it at once; the sheet keeps showing the choices while it slides down.
   const item = useClosingContent(props.item !== null, props.item);
@@ -38,7 +48,10 @@ export function OptionPicker(props: Props) {
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="mx-auto max-h-[90dvh] w-full max-w-xl gap-0 rounded-t-3xl"
+        className={cn(
+          "mx-auto max-h-[90dvh] w-full max-w-xl gap-0 rounded-t-3xl",
+          props.showQuantityAndRemark && "bg-white",
+        )}
       >
         {item && <Choices key={item.id} {...props} item={item} />}
       </SheetContent>
@@ -53,14 +66,21 @@ function Choices({
   language,
   disabled,
   add,
+  showQuantityAndRemark = false,
 }: Props & { item: MenuItem }) {
   const m = orderMessages[language];
   const menu = messages[language];
   const [selected, setSelected] = useState<string[]>([]);
+  const [quantity, setQuantity] = useState(1);
+  const [remark, setRemark] = useState("");
   const own = itemGroups(item, groups);
   const options = own.flatMap((group) => group.options).filter((o) => selected.includes(o.id));
   const missing = missingGroups(item, groups, selected);
   const price = unitPriceCents(item, options);
+  // The sale only lowers the dish price; option extras stay full price.
+  const regularPrice =
+    item.priceCents + options.reduce((sum, option) => sum + option.priceDeltaCents, 0);
+  const onSale = item.salePriceCents !== null;
   const allergens = combinedAllergens(item, options);
   const name = displayName(item, defaultLanguage, language);
   const label = (value: Parameters<typeof displayName>[0]) =>
@@ -73,8 +93,20 @@ function Choices({
   }
   return (
     <>
-      <div className="flex items-start justify-between gap-3 border-b px-4 pt-5 pb-3">
-        <div className="min-w-0 space-y-1">
+      <div
+        className={cn(
+          "flex items-start gap-3 border-b px-4 pt-5 pb-3",
+          showQuantityAndRemark && "border-neutral-200",
+        )}
+      >
+        {showQuantityAndRemark && (
+          <div className="size-14 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+            {item.imageId && (
+              <ItemThumbnail imageId={item.imageId} className="size-14 rounded-xl object-cover" />
+            )}
+          </div>
+        )}
+        <div className="min-w-0 flex-1 space-y-1 pt-0.5">
           <SheetTitle lang={name.language} className="text-lg leading-snug wrap-break-word">
             {name.text}
           </SheetTitle>
@@ -175,22 +207,99 @@ function Choices({
             </fieldset>
           );
         })}
+        {showQuantityAndRemark && (
+          <div className="space-y-2">
+            <label htmlFor="add-item-remark" className="block font-semibold">
+              {m.cookingRequest}
+            </label>
+            <p className="text-sm leading-6 text-muted-foreground">{m.cookingHint}</p>
+            <Textarea
+              id="add-item-remark"
+              maxLength={200}
+              placeholder={m.cookingPlaceholder}
+              value={remark}
+              onChange={(event) => setRemark(event.target.value)}
+              className="min-h-20 bg-white"
+            />
+            <p className="text-right text-xs text-muted-foreground tabular-nums">
+              {200 - remark.length}
+            </p>
+          </div>
+        )}
       </div>
-      <div className="border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Button
-          size="lg"
-          className="w-full"
-          disabled={disabled || missing.length > 0}
-          onClick={() => add(item, selected)}
-        >
-          {/* Group names are restaurant text and may be one long word. */}
-          <span className="min-w-0 wrap-break-word">
-            {missing.length > 0
-              ? m.chooseGroups(missing.map((group) => label(group).text).join(" · "))
-              : m.addFor(formatMoney(price, language))}
-          </span>
-        </Button>
-      </div>
+      {showQuantityAndRemark ? (
+        <div className="flex items-center gap-3 border-t border-neutral-200 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="flex shrink-0 items-center gap-1 rounded-xl border border-neutral-300 bg-white px-1 py-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-red-500 hover:text-red-600"
+              aria-label={m.decrease}
+              disabled={disabled || quantity <= 1}
+              onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+            >
+              <Minus />
+            </Button>
+            <span
+              className="min-w-8 text-center text-lg font-semibold tabular-nums"
+              aria-label={m.quantity}
+            >
+              {quantity}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-red-500 hover:text-red-600"
+              aria-label={m.increase}
+              disabled={disabled || quantity >= 20}
+              onClick={() => setQuantity((value) => Math.min(20, value + 1))}
+            >
+              <Plus />
+            </Button>
+          </div>
+          <Button
+            size="lg"
+            className="min-w-0 flex-1 bg-red-500 text-white hover:bg-red-600"
+            disabled={disabled || missing.length > 0}
+            onClick={() => add(item, selected, quantity, remark.trim())}
+          >
+            {/* Group names are restaurant text and may be one long word. */}
+            <span className="min-w-0 wrap-break-word">
+              {missing.length > 0 ? (
+                m.chooseGroups(missing.map((group) => label(group).text).join(" · "))
+              ) : (
+                <>
+                  {m.addItem} -{" "}
+                  {onSale && (
+                    <>
+                      <s className="font-normal opacity-80">
+                        {formatMoney(regularPrice * quantity, language)}
+                      </s>{" "}
+                    </>
+                  )}
+                  {formatMoney(price * quantity, language)}
+                </>
+              )}
+            </span>
+          </Button>
+        </div>
+      ) : (
+        <div className="border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={disabled || missing.length > 0}
+            onClick={() => add(item, selected, 1, "")}
+          >
+            {/* Group names are restaurant text and may be one long word. */}
+            <span className="min-w-0 wrap-break-word">
+              {missing.length > 0
+                ? m.chooseGroups(missing.map((group) => label(group).text).join(" · "))
+                : m.addFor(formatMoney(price, language))}
+            </span>
+          </Button>
+        </div>
+      )}
     </>
   );
 }

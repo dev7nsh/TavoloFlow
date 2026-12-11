@@ -12,10 +12,24 @@ type Guest = ReturnType<typeof useGuestVisit>;
 
 // Errors, unknown results and retry waits for the verification and code reads above it. The live
 // region stays rendered so announcements are reliable; while empty it leaves the flex flow (no gap).
-function Feedback({ guest, language }: { guest: Guest; language: Language }) {
+// idPrefix keeps DOM ids unique when the same panel is rendered twice at once: once on the page
+// and once inside the OTP popup (JoinOtpDialog), which uses "guest-otp-dialog".
+function Feedback({
+  guest,
+  language,
+  idPrefix,
+}: {
+  guest: Guest;
+  language: Language;
+  idPrefix: string;
+}) {
   const m = guestCopy(language, guest.codeRequired);
   return (
-    <div id="guest-feedback" className="w-full space-y-3 empty:absolute" aria-live="polite">
+    <div
+      id={`${idPrefix}-feedback`}
+      className="w-full space-y-3 empty:absolute"
+      aria-live="polite"
+    >
       {(guest.error || guest.unknown || guest.stale || !guest.entranceAllowed) && (
         <Notice
           tone="warning"
@@ -49,16 +63,24 @@ function Feedback({ guest, language }: { guest: Guest; language: Language }) {
   );
 }
 
-function JoinCode({ guest, language }: { guest: Guest; language: Language }) {
+function JoinCode({
+  guest,
+  language,
+  idPrefix,
+}: {
+  guest: Guest;
+  language: Language;
+  idPrefix: string;
+}) {
   const m = guestCopy(language, guest.codeRequired);
   const [copyNotice, setCopyNotice] = useState("");
   return (
-    <div id="guest-join-code-details" className="space-y-3 rounded-xl bg-card p-4">
-      <label htmlFor="guest-current-code" className="text-sm font-medium">
+    <div id={`${idPrefix}-join-code-details`} className="space-y-3 rounded-xl bg-card p-4">
+      <label htmlFor={`${idPrefix}-current-code`} className="text-sm font-medium">
         {m.code}
       </label>
       <Input
-        id="guest-current-code"
+        id={`${idPrefix}-current-code`}
         value={guest.code}
         readOnly
         className="h-16 pl-[0.5em] text-center font-mono text-3xl font-semibold tracking-[0.5em]"
@@ -89,7 +111,17 @@ function JoinCode({ guest, language }: { guest: Guest; language: Language }) {
   );
 }
 
-export function GuestPanel({ guest, language }: { guest: Guest; language: Language }) {
+export function GuestPanel({
+  guest,
+  language,
+  idPrefix = "guest",
+}: {
+  guest: Guest;
+  language: Language;
+  // Prefix for the panel's DOM ids. The page uses the default "guest"; the OTP popup passes
+  // "guest-otp-dialog" so both copies can be mounted at once without duplicate ids.
+  idPrefix?: string;
+}) {
   const m = guestCopy(language, guest.codeRequired);
   if (guest.visit.ended)
     return (
@@ -127,13 +159,13 @@ export function GuestPanel({ guest, language }: { guest: Guest; language: Langua
     const codeShown = Boolean(guest.codeRequired && guest.code && guest.visible && !guest.stale);
     return (
       <section
-        aria-labelledby="guest-title"
+        aria-labelledby={`${idPrefix}-title`}
         className="relative flex flex-col gap-3 rounded-2xl border border-success/30 bg-success/8 px-3 py-2"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="flex min-w-0 items-center gap-2">
             <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-success" />
-            <h2 id="guest-title" className="min-w-0 text-sm font-semibold">
+            <h2 id={`${idPrefix}-title`} className="min-w-0 text-sm font-semibold">
               {m.verified}
             </h2>
           </div>
@@ -142,7 +174,7 @@ export function GuestPanel({ guest, language }: { guest: Guest; language: Langua
               variant="outline"
               className="px-3"
               aria-expanded={codeShown}
-              aria-controls={codeShown ? "guest-join-code-details" : undefined}
+              aria-controls={codeShown ? `${idPrefix}-join-code-details` : undefined}
               disabled={guest.busy || !guest.entranceAllowed || guest.stale}
               onClick={() => {
                 if (guest.code) guest.clearCode();
@@ -153,8 +185,8 @@ export function GuestPanel({ guest, language }: { guest: Guest; language: Langua
             </Button>
           )}
         </div>
-        {codeShown && <JoinCode key={guest.code} guest={guest} language={language} />}
-        <Feedback guest={guest} language={language} />
+        {codeShown && <JoinCode key={guest.code} guest={guest} language={language} idPrefix={idPrefix} />}
+        <Feedback guest={guest} language={language} idPrefix={idPrefix} />
       </section>
     );
   }
@@ -168,15 +200,15 @@ export function GuestPanel({ guest, language }: { guest: Guest; language: Langua
             <p className="text-sm leading-6 text-muted-foreground">{m.hint}</p>
           </div>
           <Button
-            id="guest-join-direct"
+            id={`${idPrefix}-join-direct`}
             size="lg"
-            aria-describedby="guest-feedback"
+            aria-describedby={`${idPrefix}-feedback`}
             disabled={guest.busy || !guest.entranceAllowed || guest.wait > 0 || guest.unknown}
             onClick={() => void guest.join()}
           >
             {guest.busy ? m.busy : m.join}
           </Button>
-          <Feedback guest={guest} language={language} />
+          <Feedback guest={guest} language={language} idPrefix={idPrefix} />
         </CardContent>
       </Card>
     );
@@ -187,7 +219,7 @@ export function GuestPanel({ guest, language }: { guest: Guest; language: Langua
         <Button variant="outline" disabled={!guest.entranceAllowed} onClick={guest.enter}>
           {m.enter}
         </Button>
-        <Feedback guest={guest} language={language} />
+        <Feedback guest={guest} language={language} idPrefix={idPrefix} />
       </section>
     );
   return (
@@ -204,12 +236,12 @@ export function GuestPanel({ guest, language }: { guest: Guest; language: Langua
             void guest.join();
           }}
         >
-          <label htmlFor="guest-join-code" className="block text-center text-sm font-medium">
+          <label htmlFor={`${idPrefix}-join-code`} className="block text-center text-sm font-medium">
             {m.code}
           </label>
           {/* Digits only: a four-digit join code, numbers only. Non-digits are dropped as typed. */}
           <Input
-            id="guest-join-code"
+            id={`${idPrefix}-join-code`}
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
@@ -222,7 +254,7 @@ export function GuestPanel({ guest, language }: { guest: Guest; language: Langua
             value={guest.input}
             onChange={(e) => guest.setInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
             className="mx-auto block h-16 w-56 pl-[0.5em] text-center font-mono text-3xl font-semibold tracking-[0.5em] placeholder:text-muted-foreground/40"
-            aria-describedby="guest-feedback"
+            aria-describedby={`${idPrefix}-feedback`}
             disabled={guest.busy || !guest.entranceAllowed}
           />
           <div className="grid gap-2 sm:grid-cols-2">
@@ -250,7 +282,7 @@ export function GuestPanel({ guest, language }: { guest: Guest; language: Langua
             </Button>
           </div>
         </form>
-        <Feedback guest={guest} language={language} />
+        <Feedback guest={guest} language={language} idPrefix={idPrefix} />
       </CardContent>
     </Card>
   );
