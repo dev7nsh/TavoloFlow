@@ -25,11 +25,7 @@ function Feedback({
 }) {
   const m = guestCopy(language, guest.codeRequired);
   return (
-    <div
-      id={`${idPrefix}-feedback`}
-      className="w-full space-y-3 empty:absolute"
-      aria-live="polite"
-    >
+    <div id={`${idPrefix}-feedback`} className="w-full space-y-3 empty:absolute" aria-live="polite">
       {(guest.error || guest.unknown || guest.stale || !guest.entranceAllowed) && (
         <Notice
           tone="warning"
@@ -185,7 +181,9 @@ export function GuestPanel({
             </Button>
           )}
         </div>
-        {codeShown && <JoinCode key={guest.code} guest={guest} language={language} idPrefix={idPrefix} />}
+        {codeShown && (
+          <JoinCode key={guest.code} guest={guest} language={language} idPrefix={idPrefix} />
+        )}
         <Feedback guest={guest} language={language} idPrefix={idPrefix} />
       </section>
     );
@@ -236,7 +234,10 @@ export function GuestPanel({
             void guest.join();
           }}
         >
-          <label htmlFor={`${idPrefix}-join-code`} className="block text-center text-sm font-medium">
+          <label
+            htmlFor={`${idPrefix}-join-code`}
+            className="block text-center text-sm font-medium"
+          >
             {m.code}
           </label>
           {/* Digits only: a four-digit join code, numbers only. Non-digits are dropped as typed. */}

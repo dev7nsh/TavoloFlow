@@ -77,10 +77,6 @@ function Choices({
   const options = own.flatMap((group) => group.options).filter((o) => selected.includes(o.id));
   const missing = missingGroups(item, groups, selected);
   const price = unitPriceCents(item, options);
-  // The sale only lowers the dish price; option extras stay full price.
-  const regularPrice =
-    item.priceCents + options.reduce((sum, option) => sum + option.priceDeltaCents, 0);
-  const onSale = item.salePriceCents !== null;
   const allergens = combinedAllergens(item, options);
   const name = displayName(item, defaultLanguage, language);
   const label = (value: Parameters<typeof displayName>[0]) =>
@@ -269,15 +265,7 @@ function Choices({
                 m.chooseGroups(missing.map((group) => label(group).text).join(" · "))
               ) : (
                 <>
-                  {m.addItem} -{" "}
-                  {onSale && (
-                    <>
-                      <s className="font-normal opacity-80">
-                        {formatMoney(regularPrice * quantity, language)}
-                      </s>{" "}
-                    </>
-                  )}
-                  {formatMoney(price * quantity, language)}
+                  {m.addItem} - {formatMoney(price * quantity, language)}
                 </>
               )}
             </span>

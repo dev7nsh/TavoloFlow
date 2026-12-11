@@ -85,36 +85,13 @@ const offlinePage = `<!doctype html>
       <button type="button" onclick="location.reload()">Reload</button>
     </main>
     <script>
-      // Standalone HTML cannot import the app: keep selection aligned with src/lib/staff-language.ts.
-      const messages = {
-        zh: {
-          heading: "无法连接网络",
-          description: "请检查网络。连接恢复后，页面会自动重新加载。",
-          reload: "重新加载",
-        },
-        it: {
-          heading: "Nessuna connessione",
-          description: "Controlla la rete. Quando torna la connessione, la pagina si ricarica da sola.",
-          reload: "Ricarica",
-        },
-        en: {
-          heading: "No connection",
-          description: "Check your connection. The page will reload when it is restored.",
-          reload: "Reload",
-        },
+      // Standalone HTML cannot import the app: English only, aligned with src/lib/staff-language.ts.
+      const copy = {
+        heading: "No connection",
+        description: "Check your connection. The page will reload when it is restored.",
+        reload: "Reload",
       };
-      const supported = (value) => value === "zh" || value === "it" || value === "en";
-      let language;
-      try {
-        language = localStorage.getItem("tavoloflow:staff-language");
-      } catch {}
-      if (!supported(language)) {
-        language = (navigator.languages ?? [])
-          .map((tag) => tag.split("-")[0].toLowerCase())
-          .find(supported) ?? "en";
-      }
-      const copy = messages[language];
-      document.documentElement.lang = language === "zh" ? "zh-CN" : language;
+      document.documentElement.lang = "en";
       document.querySelector("h1").textContent = copy.heading;
       document.querySelector("p").textContent = copy.description;
       document.querySelector("button").textContent = copy.reload;

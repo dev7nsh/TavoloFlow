@@ -198,21 +198,23 @@ test("sessions are named by their table or their online ticket in every language
   assert.equal(sessionText(table, "en"), "Table 5");
   assert.equal(sessionTitle(pickup, "zh"), "自取 #12");
   assert.equal(sessionTitle(pickup, "it"), "Ritiro #12");
-  assert.equal(sessionText(pickup, "en"), "Pickup #12 · Marco · Expected 18:25");
+  // 17:25 UTC is 22:55 in Kolkata.
+  assert.equal(sessionText(pickup, "en"), "Pickup #12 · Marco · Expected 22:55");
   assert.equal(sessionTitle({ ...pickup, channel: "DELIVERY" }, "it"), "Consegna #12");
   const scheduled: SessionNaming = {
     ...pickup,
     online: { ...pickup.online!, requestedPickupAt: "2026-11-22T11:00:00Z" },
   };
+  // 11:00 UTC is 16:30 in Kolkata; the date itself is formatted en-IN in every language.
   assert.match(
     sessionDetail(scheduled, "en")?.time ?? "",
-    /^Scheduled pickup · Sun,? 22 Nov,? 12:00$/,
+    /^Scheduled pickup · Sun,? 22 Nov,? 16:30$/,
   );
-  assert.match(sessionDetail(scheduled, "it")?.time ?? "", /^Ritiro programmato · .*12:00$/);
-  assert.match(sessionDetail(scheduled, "zh")?.time ?? "", /^预约取餐 · .*12:00$/);
+  assert.match(sessionDetail(scheduled, "it")?.time ?? "", /^Ritiro programmato · .*16:30$/);
+  assert.match(sessionDetail(scheduled, "zh")?.time ?? "", /^预约取餐 · .*16:30$/);
   // Contact data cleared after 30 days leaves the number and the estimated time.
   const cleared = { ...pickup, online: { ...pickup.online!, customerName: null } };
-  assert.equal(sessionText(cleared, "zh"), "自取 #12 · 预计 18:25");
+  assert.equal(sessionText(cleared, "zh"), "自取 #12 · 预计 22:55");
   assert.equal(namesSession(table), true);
   assert.equal(namesSession(pickup), true);
   assert.equal(namesSession({ ...table, tableLabel: null }), false);

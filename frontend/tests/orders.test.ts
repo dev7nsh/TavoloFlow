@@ -333,7 +333,7 @@ test("a dish on sale is priced from its sale price, and options are added in ful
   assert.equal(restoreCart(saved, blank()).lines[0].item.salePriceCents, 400);
 });
 
-test("option summaries group each group's options and follow the viewer's language", () => {
+test("option summaries group each group's options; names follow the English-first fallback and only punctuation follows the viewer's language", () => {
   const snapshot = (
     group: string,
     groupIt: string | null,
@@ -354,9 +354,11 @@ test("option summaries group each group's options and follow the viewer's langua
     snapshot("小料", "Topping", "椰果", null),
   ];
   assert.equal(optionSummary(options, "zh"), "杯型：大杯 · 小料：珍珠、椰果");
-  assert.equal(optionSummary(options, "zh", "it"), "Formato: Grande · Topping: Perle, 椰果");
+  // The viewer language changes only the punctuation: names still resolve through the
+  // English-first fallback, so the Chinese names stay.
+  assert.equal(optionSummary(options, "zh", "it"), "杯型: 大杯 · 小料: 珍珠, 椰果");
   assert.equal(optionSummary([], "zh"), "");
-  assert.equal(optionNames(options, "zh", "it"), "Grande · Perle · 椰果");
+  assert.equal(optionNames(options, "zh", "it"), "大杯 · 珍珠 · 椰果");
 });
 
 test("durable storage must succeed and read back exactly before an intent may be sent", () => {

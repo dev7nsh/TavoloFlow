@@ -141,16 +141,22 @@ const offlineLabels = {
   },
 };
 
-test("the actual offline page follows every saved language before browser preferences", async () => {
+test("the actual offline page is always English, whatever the saved language or browser language", async () => {
   const html = await offlineHtml();
+  const expected = offlineLabels.en;
   for (const language of ["zh", "it", "en"] as const) {
     const view = offlineView(html, language, [language === "it" ? "en-GB" : "it-IT"]);
-    const expected = offlineLabels[language];
     assert.equal(view.document.documentElement.lang, expected.lang);
     assert.equal(view.elements.h1.textContent, expected.h1);
     assert.equal(view.elements.button.textContent, expected.button);
     assert.equal(view.elements.p.textContent, expected.p);
   }
+  // No stored choice and a non-English browser still get the English page.
+  const view = offlineView(html, null, ["zh-TW", "it-IT"]);
+  assert.equal(view.document.documentElement.lang, expected.lang);
+  assert.equal(view.elements.h1.textContent, expected.h1);
+  assert.equal(view.elements.button.textContent, expected.button);
+  assert.equal(view.elements.p.textContent, expected.p);
 });
 
 test("the offline page matches supported browser languages and falls back to English", async () => {

@@ -11,9 +11,9 @@ import {
 } from "../src/features/public-menu/language.ts";
 import { publicMenuUrl, isLocalOnlyUrl } from "../src/features/tables/qr-url.ts";
 
-test("guest language uses the owner's preference unless a valid explicit choice exists", () => {
-  assert.equal(selectedLanguage(null, "it"), "it");
-  assert.equal(selectedLanguage("fr", "zh"), "zh");
+test("guest language is always English, whatever the stored choice or owner preference", () => {
+  assert.equal(selectedLanguage(null, "it"), "en");
+  assert.equal(selectedLanguage("fr", "zh"), "en");
   assert.equal(selectedLanguage("en", "it"), "en");
   assert.equal(selectedLanguage(null, "en"), "en");
 });
@@ -45,7 +45,7 @@ test("guest language is stored per restaurant and storage failures do not block 
   assert.doesNotThrow(() => saveLanguage("first", "it", unavailable));
 });
 
-test("without a restaurant, the device's last choice wins over the browser's language", () => {
+test("without a restaurant, the guest language is always English; per-restaurant choices are still stored", () => {
   const values = new Map<string, string>();
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
@@ -53,27 +53,27 @@ test("without a restaurant, the device's last choice wins over the browser's lan
       values.set(key, value);
     },
   };
-  assert.equal(readGuestLanguage(storage, ["zh-CN", "en"]), "zh");
+  assert.equal(readGuestLanguage(storage, ["zh-CN", "en"]), "en");
   assert.equal(readGuestLanguage(storage, ["fr-FR"]), "en");
-  assert.equal(readGuestLanguage(null, ["it-IT"]), "it");
+  assert.equal(readGuestLanguage(null, ["it-IT"]), "en");
 
   // A choice on an invalid link belongs to no restaurant.
   saveGuestLanguage("en", storage);
   assert.equal(readGuestLanguage(storage, ["it-IT"]), "en");
   assert.deepEqual([...values.keys()], [guestLanguageKey]);
 
-  // A choice at a restaurant is also the device's last one, and touches no other restaurant.
+  // A choice at a restaurant is still stored per restaurant, but never changes the guest language.
   saveLanguage("first", "zh", storage);
   saveLanguage("other", "it", storage);
-  assert.equal(readGuestLanguage(storage, ["en"]), "it");
+  assert.equal(readGuestLanguage(storage, ["en"]), "en");
   assert.equal(readLanguage("first", storage), "zh");
   assert.equal(readLanguage("new", storage), null);
 
   values.set(guestLanguageKey, "malformed");
-  assert.equal(readGuestLanguage(storage, ["zh-TW"]), "zh");
+  assert.equal(readGuestLanguage(storage, ["zh-TW"]), "en");
 });
 
-test("blocked storage falls back to the browser's language, and one failed write spares the other", () => {
+test("blocked storage still returns English, and one failed write spares the other", () => {
   const blocked = {
     getItem: () => {
       throw new Error("blocked");
@@ -82,7 +82,7 @@ test("blocked storage falls back to the browser's language, and one failed write
       throw new Error("blocked");
     },
   };
-  assert.equal(readGuestLanguage(blocked, ["it-IT"]), "it");
+  assert.equal(readGuestLanguage(blocked, ["it-IT"]), "en");
   assert.doesNotThrow(() => saveGuestLanguage("it", blocked));
   const values = new Map<string, string>();
   saveLanguage("first", "zh", {

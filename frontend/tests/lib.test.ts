@@ -55,19 +55,19 @@ test("amounts that may be waived admit zero but keep every other price rule", ()
     assert.equal(parsePrice(value, true), null);
 });
 
-test("cents format without floating-point rounding; Italian uses a decimal comma", () => {
+test("cents format without floating-point rounding; money is always rupees (₹) with a decimal point", () => {
   assert.equal(formatCents(1250), "12.50");
   assert.equal(formatCents(Number.MAX_SAFE_INTEGER), "90071992547409.91");
-  assert.equal(formatMoney(Number.MAX_SAFE_INTEGER), "€ 90071992547409.91");
+  assert.equal(formatMoney(Number.MAX_SAFE_INTEGER), "₹ 90071992547409.91");
   assert.equal(formatMoney(Number.MAX_SAFE_INTEGER + 1), "—");
-  assert.equal(formatMoney(705), "€ 7.05");
-  assert.equal(formatMoney(705, "it"), "€ 7,05");
-  assert.equal(formatMoney(705, "en"), "€ 7.05");
+  assert.equal(formatMoney(705), "₹ 7.05");
+  assert.equal(formatMoney(705, "it"), "₹ 7.05");
+  assert.equal(formatMoney(705, "en"), "₹ 7.05");
 });
 
-test("distances show kilometres with at most one decimal; Italian uses a decimal comma", () => {
+test("distances show kilometres with at most one decimal and always a decimal point", () => {
   assert.equal(formatKm(3000), "3 km");
-  assert.equal(formatKm(2500, "it"), "2,5 km");
+  assert.equal(formatKm(2500, "it"), "2.5 km");
   assert.equal(formatKm(2500, "en"), "2.5 km");
   assert.equal(formatKm(30_000, "zh"), "30 km");
 });
@@ -78,28 +78,28 @@ test("only the three supported languages are accepted", () => {
 });
 
 test("compact times use the restaurant clock in 24-hour form", () => {
-  // 17:05 UTC is 19:05 in Rome during summer time and 18:05 in winter.
-  assert.equal(formatTime("2026-07-01T17:05:00Z"), "19:05");
-  assert.equal(formatTime("2026-12-01T17:05:00Z", "it"), "18:05");
-  assert.equal(formatTime("2026-12-01T17:05:00Z", "en"), "18:05");
+  // 17:05 UTC is 22:35 in Kolkata (UTC+5:30, no daylight saving).
+  assert.equal(formatTime("2026-07-01T17:05:00Z"), "22:35");
+  assert.equal(formatTime("2026-12-01T17:05:00Z", "it"), "22:35");
+  assert.equal(formatTime("2026-12-01T17:05:00Z", "en"), "22:35");
 });
 
 test("moments within the week show the restaurant's weekday and 24-hour time", () => {
-  // Wednesday 18 November 2026, 11:00 UTC is 12:00 in Rome.
-  assert.equal(formatWeekdayTime("2026-11-18T11:00:00Z", "zh"), "周三 12:00");
-  assert.equal(formatWeekdayTime("2026-11-18T11:00:00Z", "it"), "mer 12:00");
-  assert.equal(formatWeekdayTime("2026-11-18T11:00:00Z", "en"), "Wed 12:00");
+  // Wednesday 18 November 2026, 11:00 UTC is 16:30 in Kolkata, in English for every language.
+  assert.equal(formatWeekdayTime("2026-11-18T11:00:00Z", "zh"), "Wed 16:30");
+  assert.equal(formatWeekdayTime("2026-11-18T11:00:00Z", "it"), "Wed 16:30");
+  assert.equal(formatWeekdayTime("2026-11-18T11:00:00Z", "en"), "Wed 16:30");
 });
 
 test("an end at midnight reads 24:00 of the day it ends", () => {
-  // Thursday 19 November 2026, 00:00 in Rome is Wednesday 23:00 UTC.
-  assert.equal(formatClosingTime("2026-11-18T23:00:00Z", "zh"), "24:00");
-  assert.equal(formatClosingTime("2026-11-18T21:30:00Z", "it"), "22:30");
-  assert.equal(formatWeekdayClosingTime("2026-11-18T23:00:00Z", "zh"), "周三 24:00");
-  assert.equal(formatWeekdayClosingTime("2026-11-18T23:00:00Z", "en"), "Wed 24:00");
-  assert.equal(formatWeekdayClosingTime("2026-11-18T21:30:00Z", "it"), "mer 22:30");
-  // Summer time: 00:00 in Rome is 22:00 UTC.
-  assert.equal(formatWeekdayClosingTime("2026-07-01T22:00:00Z", "en"), "Wed 24:00");
+  // Midnight in Kolkata is 18:30 UTC the day before.
+  assert.equal(formatClosingTime("2026-11-18T18:30:00Z", "zh"), "24:00");
+  assert.equal(formatClosingTime("2026-11-18T16:00:00Z", "it"), "21:30");
+  assert.equal(formatWeekdayClosingTime("2026-11-18T18:30:00Z", "zh"), "Wed 24:00");
+  assert.equal(formatWeekdayClosingTime("2026-11-18T18:30:00Z", "en"), "Wed 24:00");
+  assert.equal(formatWeekdayClosingTime("2026-11-18T16:00:00Z", "it"), "Wed 21:30");
+  // No daylight saving in Kolkata: midnight is 18:30 UTC in July too.
+  assert.equal(formatWeekdayClosingTime("2026-07-01T18:30:00Z", "en"), "Wed 24:00");
 });
 
 test("short references come from the random tail, so records created together stay distinct", () => {
@@ -110,21 +110,21 @@ test("short references come from the random tail, so records created together st
   assert.equal(shortId(second), "4B3C2D");
 });
 
-test("without a stored choice, the interface follows the first supported browser language", () => {
-  assert.equal(browserLanguage(["zh-TW", "en-US"]), "zh");
-  assert.equal(browserLanguage(["de-DE", "IT-it", "en"]), "it");
+test("without a stored choice, the interface is always English, whatever the browser asks for", () => {
+  assert.equal(browserLanguage(["zh-TW", "en-US"]), "en");
+  assert.equal(browserLanguage(["de-DE", "IT-it", "en"]), "en");
   assert.equal(browserLanguage(["en-GB"]), "en");
   assert.equal(browserLanguage(["fr-FR", "de"]), "en");
   assert.equal(browserLanguage([]), "en");
 });
 
-test("the page language is a BCP 47 tag, with Chinese marked as simplified", () => {
-  assert.equal(htmlLang("zh"), "zh-CN");
-  assert.equal(htmlLang("it"), "it");
+test("the page language is always the English tag", () => {
+  assert.equal(htmlLang("zh"), "en");
+  assert.equal(htmlLang("it"), "en");
   assert.equal(htmlLang("en"), "en");
 });
 
-test("the interface language is a device choice that wins over the browser", () => {
+test("the interface language is always English; a stored choice is ignored and saving is a no-op", () => {
   const values = new Map<string, string>();
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
@@ -132,16 +132,16 @@ test("the interface language is a device choice that wins over the browser", () 
       values.set(key, value);
     },
   };
-  assert.equal(readStaffLanguage(storage, ["it-IT"]), "it");
+  assert.equal(readStaffLanguage(storage, ["it-IT"]), "en");
   assert.equal(readStaffLanguage(storage), "en");
   for (const language of ["zh", "it", "en"] as const) {
     saveStaffLanguage(language, storage);
-    assert.equal(values.get(staffLanguageKey), language);
-    assert.equal(readStaffLanguage(storage, ["it-IT"]), language);
+    assert.equal(values.get(staffLanguageKey), undefined);
+    assert.equal(readStaffLanguage(storage, ["it-IT"]), "en");
   }
   for (const value of ["fr", "malformed", ""]) {
     values.set(staffLanguageKey, value);
-    assert.equal(readStaffLanguage(storage, ["zh-CN"]), "zh");
+    assert.equal(readStaffLanguage(storage, ["zh-CN"]), "en");
   }
   const blocked = {
     getItem: () => {
@@ -151,15 +151,15 @@ test("the interface language is a device choice that wins over the browser", () 
       throw new Error("blocked");
     },
   };
-  assert.equal(readStaffLanguage(blocked, ["zh-CN"]), "zh");
-  assert.equal(readStaffLanguage(null, ["it"]), "it");
+  assert.equal(readStaffLanguage(blocked, ["zh-CN"]), "en");
+  assert.equal(readStaffLanguage(null, ["it"]), "en");
   assert.doesNotThrow(() => saveStaffLanguage("it", blocked));
 });
 
-test("dates follow the interface language; English uses the European day/month order", () => {
+test("dates are always formatted for India (en-IN): day/month order, 12-hour clock", () => {
   const value = "2026-11-04T17:05:00Z";
-  assert.equal(formatDateTime(value, "en"), "04/11/2026, 18:05:00");
-  assert.equal(formatDateTime(value, "zh"), "2026/11/4 18:05:00");
+  assert.equal(formatDateTime(value, "en"), "4/11/2026, 10:35:00 pm");
+  assert.equal(formatDateTime(value, "zh"), "4/11/2026, 10:35:00 pm");
 });
 
 test("one operation per key; a duplicate start is refused until the first finishes", () => {

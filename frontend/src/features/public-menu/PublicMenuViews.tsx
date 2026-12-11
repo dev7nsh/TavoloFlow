@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import {
   ChevronRight,
   ChevronUp,
-  Percent,
   Plus,
   RefreshCw,
   ShoppingBag,
@@ -198,10 +197,11 @@ function Allergens({ item, language }: { item: MenuItem; language: Language }) {
 }
 
 // White dish row, like the food-delivery mockup: a plain white row separated by a
-// light grey divider, dark text, sale price bold with the regular price struck
-// through and the discount in blue, description below, food photo on the right
-// with a red ADD button overlapping its bottom edge. No veg icon: the menu API
-// carries no veg/non-veg flag for a dish, so none is invented here.
+// light grey divider, dark text, one clean price (the sale price while a dish is
+// on sale, with no % OFF label and no struck-through regular price), description
+// below, food photo on the right with a red ADD button overlapping its bottom
+// edge. No veg icon: the menu API carries no veg/non-veg flag for a dish, so
+// none is invented here.
 function DishRow({
   item,
   groups,
@@ -223,11 +223,6 @@ function DishRow({
   const om = orderMessages[language];
   // A dish whose required choices have all sold out is sold out too.
   const soldOut = !item.isAvailable || !optionsInStock(item, groups);
-  const onSale = item.salePriceCents !== null;
-  const discount =
-    onSale && item.priceCents > 0
-      ? Math.round(((item.priceCents - item.salePriceCents!) / item.priceCents) * 100)
-      : 0;
   const hasOptions = itemGroups(item, groups).length > 0;
   const name = displayName(item, defaultLanguage, language);
   const description = { zh: item.descriptionZh, it: item.descriptionIt, en: item.descriptionEn }[
@@ -268,15 +263,7 @@ function DishRow({
         {soldOut && <Badge variant="secondary">{m.soldOut}</Badge>}
         <p className="text-base font-semibold text-neutral-900 tabular-nums">
           {formatMoney(dishPriceCents(item), language)}
-          {onSale && (
-            <s className="ml-2 text-sm font-normal text-neutral-400">
-              {formatMoney(item.priceCents, language)}
-            </s>
-          )}
         </p>
-        {onSale && discount > 0 && (
-          <p className="text-sm font-semibold text-blue-600">{om.discountOff(discount)}</p>
-        )}
         {description && (
           <p
             lang={name.language}
@@ -295,10 +282,7 @@ function DishRow({
             <DishPhoto
               imageId={photo.shown}
               onError={photo.fail}
-              className={cn(
-                "aspect-square w-full rounded-2xl",
-                soldOut && "opacity-60 grayscale",
-              )}
+              className={cn("aspect-square w-full rounded-2xl", soldOut && "opacity-60 grayscale")}
             />
             <div className="absolute -bottom-4 left-1/2 -translate-x-1/2">{addButton}</div>
           </div>
@@ -351,24 +335,11 @@ export function MenuList({
     if (categoryId && !selected) selectCategory("");
   }, [categoryId, selected, selectCategory]);
 
-  // "Items up to 50% off" is the only special Menu-sheet row with real data behind
-  // it: dishes whose sale price is set. There is no popularity, recommendation or
-  // combo data in the menu, so no such rows are invented; only real categories
-  // (with their real item counts) and the sale row appear in the sheet.
-  const saleItems = data.menu.items.filter((item) => item.salePriceCents !== null);
-  const [saleOnly, setSaleOnly] = useState(false);
-  useEffect(() => {
-    if (saleOnly && saleItems.length === 0) setSaleOnly(false);
-  }, [saleOnly, saleItems.length]);
-
+  // Only real categories (with their real item counts) appear in the sheet;
+  // there is no popularity, recommendation, combo or sale data in the menu,
+  // so no such rows are invented.
   const empty = data.menu.items.length === 0;
-  const categories = saleOnly
-    ? []
-    : empty
-      ? []
-      : selected
-        ? [selected]
-        : data.menu.categories;
+  const categories = empty ? [] : selected ? [selected] : data.menu.categories;
   const chips = useMemo(
     () =>
       empty
@@ -386,14 +357,8 @@ export function MenuList({
   const firstHeading = useRef<HTMLHeadingElement>(null);
   const [reveal, setReveal] = useState<{ focusHeading: boolean } | null>(null);
   function chooseCategory(id: string, focusHeading = false) {
-    setSaleOnly(false);
     selectCategory(data.menu.categories.some((category) => category.id === id) ? id : "");
     setReveal({ focusHeading });
-  }
-  function chooseSale() {
-    setSaleOnly(true);
-    selectCategory("");
-    setReveal({ focusHeading: true });
   }
   useLayoutEffect(() => {
     const heading = firstHeading.current;
@@ -406,14 +371,17 @@ export function MenuList({
 
   // The floating Menu button's sheet: same history-step behaviour as the other
   // bottom sheets, so the back gesture closes it instead of leaving the menu.
-  // Its rows are the real categories (with real item counts) plus the sale row;
+  // Its rows are the real categories (with real item counts);
   // a tap closes the sheet, then the menu jumps to that section.
   const menuSheet = useHistorySheet("menu-sheet");
   const pendingMenuSelection = useRef<string | null>(null);
-  const menuRows: { value: string; label: string; lang?: Language; count: number; accent?: boolean }[] = [
-    ...(saleItems.length > 0
-      ? [{ value: "__sale__", label: m.saleItems, count: saleItems.length, accent: true }]
-      : []),
+  const menuRows: {
+    value: string;
+    label: string;
+    lang?: Language;
+    count: number;
+    accent?: boolean;
+  }[] = [
     ...data.menu.categories
       .map((category) => {
         const name = displayName(category, data.restaurant.defaultLanguage, language);
@@ -464,19 +432,6 @@ export function MenuList({
         select={chooseCategory}
       />
       {empty && <EmptyState icon={UtensilsCrossed} title={m.empty} />}
-      {saleOnly && (
-        <section className="space-y-3" aria-labelledby="category-sale">
-          <h2
-            ref={firstHeading}
-            id="category-sale"
-            tabIndex={-1}
-            className="text-lg font-bold text-neutral-900"
-          >
-            {m.saleItems}
-          </h2>
-          {dishList(saleItems)}
-        </section>
-      )}
       {categories.map((category, index) => {
         const name = displayName(category, data.restaurant.defaultLanguage, language);
         const items = data.menu.items.filter((item) => item.categoryId === category.id);
@@ -487,7 +442,7 @@ export function MenuList({
             aria-labelledby={`category-${category.id}`}
           >
             <h2
-              ref={index === 0 && !saleOnly ? firstHeading : undefined}
+              ref={index === 0 ? firstHeading : undefined}
               id={`category-${category.id}`}
               tabIndex={-1}
               lang={name.language}
@@ -523,11 +478,7 @@ export function MenuList({
         aria-label={m.menu}
         className={cn(
           "fixed right-4 z-40 flex min-h-12 items-center gap-2 rounded-full bg-neutral-800 px-4 py-3 font-semibold text-white shadow-lg",
-          itemAddedVisible
-            ? "bottom-44"
-            : cart.cart.lines.length > 0
-              ? "bottom-28"
-              : "bottom-6",
+          itemAddedVisible ? "bottom-44" : cart.cart.lines.length > 0 ? "bottom-28" : "bottom-6",
         )}
       >
         <UtensilsCrossed aria-hidden="true" className="size-5" />
@@ -543,8 +494,7 @@ export function MenuList({
             const id = pendingMenuSelection.current;
             pendingMenuSelection.current = null;
             if (id === null) return;
-            if (id === "__sale__") chooseSale();
-            else chooseCategory(id, true);
+            chooseCategory(id, true);
           });
         }}
       >
@@ -603,10 +553,9 @@ export function MenuList({
 }
 
 // Shown at the bottom after an item is added (QR guest menu only; the online
-// menu keeps its own cart bar). The saving line names a dish that is on sale in
-// the cart and totals the saving across every sale line; the red bar shows the
-// last added dish, the total portions in the cart, and opens the cart. It never
-// opens the cart by itself.
+// menu keeps its own cart bar). The red bar shows the last added dish, the
+// total portions in the cart, and opens the cart. It never opens the cart by
+// itself. No % OFF or saving line: prices are shown as one clean price.
 export function ItemAddedBar({
   lines,
   lastAddedItem,
@@ -622,33 +571,10 @@ export function ItemAddedBar({
 }) {
   const m = orderMessages[language];
   const portions = lines.reduce((n, line) => n + line.quantity, 0);
-  const saving = lines.reduce(
-    (n, line) =>
-      line.item.salePriceCents === null
-        ? n
-        : n + (line.item.priceCents - line.item.salePriceCents) * line.quantity,
-    0,
-  );
-  const savingLine = lines.find((line) => line.item.salePriceCents !== null);
-  const savingName =
-    lastAddedItem.salePriceCents !== null
-      ? displayName(lastAddedItem, defaultLanguage, language).text
-      : savingLine
-        ? displayName(savingLine.item, defaultLanguage, language).text
-        : "";
+  void defaultLanguage; // Kept in props for call sites; no saving line needs it now.
   return (
     <div className="pb-safe fixed inset-x-0 bottom-0 z-40 px-4 pb-4">
       <div className="mx-auto w-full max-w-lg space-y-2 rounded-3xl bg-white p-3 shadow-xl ring-1 ring-neutral-200">
-        {saving > 0 && (
-          <p className="flex items-center gap-2 px-1 pt-1 text-sm font-semibold text-blue-600">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
-              <Percent aria-hidden="true" className="size-3.5" />
-            </span>
-            <span className="min-w-0 wrap-break-word">
-              {m.saving(formatMoney(saving, language), savingName)}
-            </span>
-          </p>
-        )}
         <button
           type="button"
           onClick={onContinue}
